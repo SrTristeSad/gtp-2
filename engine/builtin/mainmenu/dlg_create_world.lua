@@ -87,7 +87,10 @@ local function handle(self, fields)
 		if v ~= nil then d.flags[k] = v == "true" end
 	end
 	if fields.world_lakes ~= nil then d.flat.lakes = fields.world_lakes == "true" end
-	if not fields.world_create_confirm then return true end
+	if not fields.world_create_confirm then
+		return fields.world_mode ~= nil or fields.world_terrain ~= nil or fields.world_lakes ~= nil or
+			fields.world_flag_caves ~= nil or fields.world_flag_dungeons ~= nil or fields.world_flag_decorations ~= nil
+	end
 	local name = d.name:trim()
 	local game = pkgmgr.find_by_gameid("minetest") or pkgmgr.find_by_gameid("minetest_game")
 	local terrain = d.terrains[d.terrain]

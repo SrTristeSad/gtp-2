@@ -1,0 +1,16 @@
+name: Client Lua checks
+on:
+  push:
+    paths:
+      - 'engine/builtin/mainmenu/**'
+      - '.github/workflows/client-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y lua5.1
+      - run: find engine/builtin/mainmenu -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p

@@ -29,11 +29,9 @@ function apply_game(game)
 	local index = filterlist.get_current_index(menudata.worldlist,
 		tonumber(core.settings:get("mainmenu_last_selected_world")))
 	if not index or index < 1 then
-		local selected = core.get_textlist_index("sp_worlds")
-		if selected ~= nil and selected < #menudata.worldlist:get_list() then
-			index = selected
-		else
-			index = #menudata.worldlist:get_list()
+		index = menudata.worldlist:size() > 0 and 1 or 0
+		if index > 0 then
+			core.settings:set("mainmenu_last_selected_world", menudata.worldlist:get_raw_index(index))
 		end
 	end
 	menu_worldmt_legacy(index)

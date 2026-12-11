@@ -96,6 +96,10 @@ local function get_formspec(tabview, name, tabdata)
 	end
 
 	local retval =
+		"style_type[button;border=false;bgcolor=#344558;textcolor=#FFFFFF]" ..
+		"style_type[button:hovered;bgcolor=#465D72]" ..
+		"style[btn_mp_login;bgcolor=#39765B]" ..
+		"box[0.15,0.15;9.5,6.75;#18232FEF]" ..
 		-- Search
 		"field[0.25,0.25;7,0.75;te_search;;" .. core.formspec_escape(tabdata.search_for) .. "]" ..
 		"tooltip[te_search;" .. core.formspec_escape(table.concat({
@@ -117,7 +121,7 @@ local function get_formspec(tabview, name, tabdata)
 		"container_end[]" ..
 
 		"container[9.75,0]" ..
-		"box[0,0;5.75,7.1;#666666]" ..
+		"box[0.05,0.15;5.55,6.75;#18232FEF]" ..
 
 		-- TRANSLATORS: Network address
 		"label[0.25,0.35;" .. fgettext("Address") .. "]" ..
@@ -130,7 +134,7 @@ local function get_formspec(tabview, name, tabdata)
 
 		-- Description Background
 		"label[0.25,1.6;" .. fgettext("Server Description") .. "]" ..
-		"box[0.25,1.85;5.25,2.7;#999999]"..
+		"box[0.25,1.85;5.25,2.7;#263747]"..
 
 		-- Name / Password
 		"container[0,4.8]" ..
@@ -146,7 +150,7 @@ local function get_formspec(tabview, name, tabdata)
 		retval = retval .. "button[0.25,6;2.5,0.75;btn_mp_register;" .. fgettext("Register") .. "]"
 	end
 	-- TRANSLATORS: Login to server
-	retval = retval .. "button[3,6;2.5,0.75;btn_mp_login;" .. fgettext("Login") .. "]"
+	retval = retval .. "button[3,6;2.5,0.75;btn_mp_login;" .. fgettext("Join server") .. "]"
 
 	local selected_server = find_selected_server()
 
@@ -592,8 +596,13 @@ local function main_button_handler(tabview, fields, name, tabdata)
 		return true
 	end
 
-	local host_filled = (fields.te_address ~= "") and fields.te_port:match("^%s*[1-9][0-9]*%s*$")
 	local te_port_number = tonumber(fields.te_port)
+	local host_filled = fields.te_address and fields.te_address:find("%S") and te_port_number and
+		te_port_number >= 1 and te_port_number <= 65535 and te_port_number % 1 == 0
+	if (fields.btn_mp_login or fields.btn_mp_register) and not host_filled then
+		gamedata.errormessage = fgettext_ne("Enter a server address and a valid port (1-65535).")
+		return true
+	end
 
 	if (fields.btn_mp_login or fields.key_enter) and host_filled then
 		gamedata.mode       = "join"
