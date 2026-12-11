@@ -11,7 +11,7 @@ local function init_creative_cache(items)
 	local i_cache = inventory_cache[items]
 
 	for name, def in pairs(items) do
-		if def.groups.not_in_creative_inventory ~= 1 and
+		if (def.groups or {}).not_in_creative_inventory ~= 1 and
 				def.description and def.description ~= "" then
 			i_cache[name] = def
 		end
@@ -154,6 +154,7 @@ function creative.register_tab(name, title, items)
 			local player_name = player:get_player_name()
 			creative.update_creative_inventory(player_name, items)
 			local inv = player_inventory[player_name]
+			inv.start_i = math.max(0, math.min(inv.start_i, math.max(0, math.ceil(inv.size / 32) - 1) * 32))
 			local pagenum = math.floor(inv.start_i / (4*8) + 1)
 			local pagemax = math.max(math.ceil(inv.size / (4*8)), 1)
 			local esc = minetest.formspec_escape
@@ -162,7 +163,7 @@ function creative.register_tab(name, title, items)
 				"label[5.8,4.15;" .. minetest.colorize("#FFFF00", tostring(pagenum)) .. " / " .. tostring(pagemax) .. "]" ..
 				[[
 					image[4.08,4.2;0.8,0.8;creative_trash_icon.png]
-					listcolors[#00000069;#5A5A5A;#141318;#30434C;#FFF]
+					listcolors[#253545;#476079;#53677A;#17212D;#FFF]
 					list[detached:trash;main;4.02,4.1;1,1;]
 					listring[]
 					image_button[5,4.05;0.8,0.8;creative_prev_icon.png;creative_prev;]
@@ -192,7 +193,7 @@ function creative.register_tab(name, title, items)
 		on_player_receive_fields = function(self, player, context, fields)
 			local player_name = player:get_player_name()
 			local inv = player_inventory[player_name]
-			assert(inv)
+			if not inv or not minetest.is_creative_enabled(player_name) then return end
 
 			if fields.creative_clear then
 				inv.start_i = 0
@@ -206,7 +207,7 @@ function creative.register_tab(name, title, items)
 						:gsub("[%z\1-\8\11-\31\127]", "") -- strip naughty control characters (keeps \t and \n)
 						:lower() -- search is case insensitive
 				sfinv.set_player_inventory_formspec(player, context)
-			elseif not fields.quit then
+			elseif fields.creative_prev or fields.creative_next then
 				local start_i = inv.start_i or 0
 
 				if fields.creative_prev then
@@ -251,10 +252,10 @@ minetest.register_on_mods_loaded(function()
 	end
 end)
 
-creative.register_tab("all", S("All"), minetest.registered_items)
-creative.register_tab("nodes", S("Nodes"), registered_nodes)
+creative.register_tab("all", S("Catalog"), minetest.registered_items)
+creative.register_tab("nodes", S("Blocks"), registered_nodes)
 creative.register_tab("tools", S("Tools"), registered_tools)
-creative.register_tab("craftitems", S("Items"), registered_craftitems)
+creative.register_tab("craftitems", S("Materials"), registered_craftitems)
 
 local old_homepage_name = sfinv.get_homepage_name
 function sfinv.get_homepage_name(player)

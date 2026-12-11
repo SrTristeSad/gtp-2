@@ -36,6 +36,12 @@ function sfinv.get_nav_fs(player, context, nav, current_idx)
 	end
 end
 
+local inventory_style = [[
+		bgcolor[#17212DEB;true]
+		listcolors[#253545;#476079;#53677A;#17212D;#FFFFFF]
+		style_type[button;border=false;bgcolor=#344558;textcolor=#FFFFFF]
+	]]
+
 local theme_inv = [[
 		image[0,5.2;1,1;gui_hb_bg.png]
 		image[1,5.2;1,1;gui_hb_bg.png]
@@ -52,6 +58,7 @@ local theme_inv = [[
 function sfinv.make_formspec(player, context, content, show_inv, size)
 	local tmp = {
 		size or "size[8,9.1]",
+		inventory_style,
 		sfinv.get_nav_fs(player, context, context.nav_titles, context.nav_idx),
 		show_inv and theme_inv or "",
 		content
@@ -68,7 +75,7 @@ function sfinv.get_formspec(player, context)
 	local nav = {}
 	local nav_ids = {}
 	local current_idx = 1
-	for i, pdef in pairs(sfinv.pages_unordered) do
+	for i, pdef in ipairs(sfinv.pages_unordered) do
 		if not pdef.is_in_nav or pdef:is_in_nav(player, context) then
 			nav[#nav + 1] = pdef.title
 			nav_ids[#nav_ids + 1] = pdef.name
@@ -83,7 +90,7 @@ function sfinv.get_formspec(player, context)
 
 	-- Generate formspec
 	local page = sfinv.pages[context.page] or sfinv.pages["404"]
-	if page then
+	if page and (not page.is_in_nav or page:is_in_nav(player, context)) then
 		return page:get(player, context)
 	else
 		local old_page = context.page
@@ -129,6 +136,8 @@ end
 
 function sfinv.set_page(player, pagename)
 	local context = sfinv.get_or_create_context(player)
+	local target = sfinv.pages[pagename]
+	if not target or (target.is_in_nav and not target:is_in_nav(player, context)) then return end
 	local oldpage = sfinv.pages[context.page]
 	if oldpage and oldpage.on_leave then
 		oldpage:on_leave(player, context)

@@ -2,7 +2,8 @@ name: Client Lua checks
 on:
   push:
     paths:
-      - 'engine/builtin/mainmenu/**'
+      - 'engine/builtin/**'
+      - 'engine/games/minetest_game/mods/**'
       - '.github/workflows/client-checks.yml'
   workflow_dispatch:
 permissions:
@@ -13,4 +14,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y lua5.1
-      - run: find engine/builtin/mainmenu -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
+      - run: find engine/builtin/mainmenu engine/builtin/fstk engine/games/minetest_game/mods/sfinv engine/games/minetest_game/mods/creative -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p

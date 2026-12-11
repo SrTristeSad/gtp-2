@@ -65,7 +65,8 @@ local function formspec(d)
 	end
 	if d.error then f[#f+1] = "label[0.5,7.0;" .. esc(d.error) .. "]" end
 	f[#f+1] = "button[0.5,7.35;3.1,0.5;world_create_cancel;" .. tr("Back") .. "]"
-	f[#f+1] = "button[9.1,7.18;4.4,0.65;world_create_confirm;" .. tr("Create world") .. "]"
+	f[#f+1] = "button[5.25,7.18;3.6,0.65;world_create_save;" .. tr("Create only") .. "]" ..
+		"button[9.1,7.18;4.4,0.65;world_create_confirm;" .. tr("Create and play") .. "]"
 	return table.concat(f)
 end
 
@@ -87,7 +88,7 @@ local function handle(self, fields)
 		if v ~= nil then d.flags[k] = v == "true" end
 	end
 	if fields.world_lakes ~= nil then d.flat.lakes = fields.world_lakes == "true" end
-	if not fields.world_create_confirm then
+	if not fields.world_create_confirm and not fields.world_create_save then
 		return fields.world_mode ~= nil or fields.world_terrain ~= nil or fields.world_lakes ~= nil or
 			fields.world_flag_caves ~= nil or fields.world_flag_dungeons ~= nil or fields.world_flag_decorations ~= nil
 	end
@@ -128,6 +129,11 @@ local function handle(self, fields)
 	core.settings:set_bool("enable_server",false)
 	self.parent.dlg_create_world_closed_at = core.get_us_time()
 	self:delete()
+	if fields.world_create_confirm and raw and raw > 0 then
+		gamedata.mode = "singleplayer"
+		gamedata.selected_world = raw
+		core.start()
+	end
 	return true
 end
 

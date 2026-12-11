@@ -202,6 +202,7 @@ local function handle_tab_buttons(self,fields)
 	--save tab selection to config file
 	if fields[self.name] then
 		local index = tonumber(fields[self.name])
+		if not index or index % 1 ~= 0 or not self.tablist[index] then return true end
 		switch_to_tab(self, index)
 		return true
 	end
