@@ -1,0 +1,51 @@
+name: Windows client x64
+on:
+  push:
+    paths:
+      - 'engine/src/**'
+      - 'engine/builtin/**'
+      - 'engine/games/minetest_game/**'
+      - 'engine/CMakeLists.txt'
+      - '.github/workflows/windows-client.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-client-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install upstream toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gettext cmake zip unzip wget xz-utils
+          sudo bash util/buildbot/download_toolchain.sh /usr
+      - name: Compile Windows x64
+        run: EXISTING_MINETEST_DIR="$PWD" bash util/buildbot/buildwin64.sh B -DENABLE_LTO=OFF
+      - name: Include bundled game and launcher
+        run: |
+          set -euo pipefail
+          mkdir -p ../dist/stage
+          archives=(B/build/*.zip)
+          test "${#archives[@]}" -eq 1
+          unzip -q "${archives[0]}" -d ../dist/stage
+          exe="$(find ../dist/stage -iname luanti.exe -print -quit)"
+          test -n "$exe"
+          root="$(dirname "$(dirname "$exe")")"
+          mkdir -p "$root/games"
+          cp -a games/minetest_game "$root/games/"
+          cp -a LICENSE.txt COPYING.LESSER "$root/"
+          printf '@echo off\r\ncd /d "%%~dp0"\r\nstart "" "bin\\luanti.exe"\r\n' > "$root/JOGAR.bat"
+          (cd "$root" && zip -qr "$GITHUB_WORKSPACE/dist/gtp-2-windows-x64.zip" .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gtp-2-windows-x64
+          path: dist/gtp-2-windows-x64.zip
+          if-no-files-found: error
