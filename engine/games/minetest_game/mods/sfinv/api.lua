@@ -66,6 +66,40 @@ function sfinv.make_formspec(player, context, content, show_inv, size)
 	return table.concat(tmp, "")
 end
 
+
+-- Shared native scrollable item grid. One scroll unit equals one row.
+-- Real coordinates: 8 columns, 4 visible rows, 1.15 units per row.
+function sfinv.catalog_scroll_max(count)
+	return math.max(0, math.ceil(count / 8) - 4)
+end
+
+function sfinv.catalog_scroll_clamp(row, count)
+	row = tonumber(row) or 0
+	if row ~= row or row == math.huge or row == -math.huge then row = 0 end
+	return math.max(0, math.min(math.floor(row), sfinv.catalog_scroll_max(count)))
+end
+
+function sfinv.catalog_scroll_read(field, previous, count)
+	local row = previous
+	if type(field) == "string" then
+		local value = field:match("^CHG:(%d+)$") or field:match("^VAL:(%d+)$")
+		if value then row = tonumber(value) end
+	end
+	return sfinv.catalog_scroll_clamp(row, count)
+end
+
+function sfinv.catalog_scroll_begin(name)
+	return "scroll_container[0.4,0.3;9.2,4.6;" .. name .. ";vertical;1.15]"
+end
+
+function sfinv.catalog_scroll_end(name, row, count)
+	local max = sfinv.catalog_scroll_max(count)
+	return "scroll_container_end[]" ..
+		("scrollbaroptions[min=0;max=%d;smallstep=1;largestep=4;thumbsize=4;arrows=show]"):format(max) ..
+		("scrollbar[9.7,0.3;0.45,4.6;vertical;%s;%d]"):format(name,sfinv.catalog_scroll_clamp(row,count)) ..
+		"scrollbaroptions[min=0;max=1000;smallstep=10;largestep=100;thumbsize=1;arrows=default]"
+end
+
 function sfinv.get_homepage_name(player)
 	return "sfinv:crafting"
 end
