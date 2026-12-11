@@ -1,0 +1,41 @@
+name: Native client build
+on:
+  push:
+    paths:
+      - 'engine/src/**'
+      - 'engine/CMakeLists.txt'
+      - '.github/workflows/native-client.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install upstream dependencies
+        run: |
+          source util/ci/common.sh
+          install_linux_deps libluajit-5.1-dev ninja-build
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DRUN_IN_PLACE=TRUE -DENABLE_LTO=FALSE -DBUILD_CLIENT=TRUE -DBUILD_SERVER=TRUE
+      - name: Compile
+        run: cmake --build build --parallel 2
+      - name: Check executable
+        run: ./bin/luanti --version
+      - name: Package Linux client
+        run: |
+          mkdir -p ../dist/game
+          cp -a bin builtin client fonts textures games ../dist/game/
+          for f in minetest.conf.example README.md LICENSE.txt; do
+            if [ -f "$f" ]; then cp "$f" ../dist/game/; fi
+          done
+          tar -czf ../dist/gtp-2-linux.tar.gz -C ../dist game
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gtp-2-linux
+          path: dist/gtp-2-linux.tar.gz

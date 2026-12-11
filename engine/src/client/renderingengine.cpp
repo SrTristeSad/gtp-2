@@ -293,98 +293,72 @@ void RenderingEngine::draw_load_screen(const std::wstring &text,
 		gui::IGUIEnvironment *guienv, ITextureSource *tsrc, float dtime,
 		int percent, float *indef_pos, const std::wstring &bottom_text)
 {
-	v2u32 screensize = getWindowSize();
-
-	v2s32 textsize(g_fontengine->getTextWidth(text), g_fontengine->getLineHeight());
-	v2s32 center(screensize.X / 2, screensize.Y / 2);
-	core::rect<s32> textrect(center - textsize / 2, center + textsize / 2);
-
-	gui::IGUIStaticText *guitext =
-			gui::StaticText::add(guienv, text, textrect, false, false);
-	guitext->setTextAlignment(gui::EGUIA_CENTER, gui::EGUIA_UPPERLEFT);
+	// Use native rectangles so the loading UI works before game textures arrive.
+	(void)tsrc;
+	const v2u32 screensize = getWindowSize();
+	const s32 width = static_cast<s32>(screensize.X);
+	const s32 height = static_cast<s32>(screensize.Y);
+	if (width < 2 || height < 2)
+		return;
 
 	auto *driver = get_video_driver();
-
+	const s32 cx = width / 2;
+	const s32 cy = height / 2;
+	const s32 panel_w = std::min<s32>(width - 2, std::max<s32>(180, width * 3 / 5));
+	const s32 panel_h = std::min<s32>(height - 2, std::max<s32>(100, height / 3));
+	const s32 left = cx - panel_w / 2;
+	const s32 top = cy - panel_h / 2;
+	const s32 line = static_cast<s32>(g_fontengine->getLineHeight());
+	const s32 pad = std::max<s32>(2, panel_w / 16);
+	const s32 bar_h = std::max<s32>(2, std::min<s32>(12, panel_h / 12));
+	const s32 bar_w = panel_w - 2 * pad;
+	const s32 bar_y = cy + panel_h / 8;
 	driver->setFog(m_menu_sky_color);
-	driver->beginScene(true, true, m_menu_sky_color);
-
-	if (g_settings->getBool("menu_clouds")) {
+	driver->beginScene(true, true, video::SColor(255, 17, 25, 35));
+	if (g_settings->getBool("menu_clouds") && g_menuclouds && g_menucloudsmgr) {
 		g_menuclouds->step(dtime * 3);
 		g_menucloudsmgr->drawAll();
 	}
-
-	int percent_min = 0;
-	int percent_max = percent;
+	driver->draw2DRectangle(video::SColor(190, 17, 25, 35),
+			core::rect<s32>(0, 0, width, height));
+	driver->draw2DRectangle(video::SColor(245, 32, 45, 59),
+			core::rect<s32>(left, top, left + panel_w, top + panel_h));
+	driver->draw2DRectangle(video::SColor(255, 61, 126, 98),
+			core::rect<s32>(left, top, left + panel_w, top + std::min<s32>(4, panel_h)));
+	int lo = 0;
+	int hi = std::max(0, std::min(percent, 100));
+	const bool show_bar = indef_pos || (percent >= 0 && percent <= 100);
 	if (indef_pos) {
-		*indef_pos = fmodf(*indef_pos + (dtime * 50.0f), 140.0f);
-		percent_max = std::min((int) *indef_pos, 100);
-		percent_min = std::max((int) *indef_pos - 40, 0);
+		*indef_pos = fmodf(*indef_pos + dtime * 50.0f, 140.0f);
+		hi = std::min(static_cast<int>(*indef_pos), 100);
+		lo = std::max(static_cast<int>(*indef_pos) - 40, 0);
 	}
-	// draw progress bar
-	u32 imgW = 0, imgH = 0;
-	if ((percent_min >= 0) && (percent_max <= 100)) {
-		video::ITexture *progress_img = tsrc->getTexture("progress_bar.png");
-		video::ITexture *progress_img_bg =
-				tsrc->getTexture("progress_bar_bg.png");
-
-		if (progress_img && progress_img_bg) {
-#ifndef __ANDROID__
-			const core::dimension2d<u32> &img_size =
-					progress_img_bg->getSize();
-			float density = g_settings->getFloat("gui_scaling", 0.5f, 20.0f) *
-					getDisplayDensity();
-			imgW = rangelim(img_size.Width, 200, 600) * density;
-			imgH = rangelim(img_size.Height, 24, 72) * density;
-#else
-			const core::dimension2d<u32> img_size(256, 48);
-			float imgRatio = (float)img_size.Height / img_size.Width;
-			imgW = screensize.X / 2.2f;
-			imgH = floor(imgW * imgRatio);
-#endif
-			v2s32 img_pos((screensize.X - imgW) / 2,
-					(screensize.Y - imgH) / 2);
-
-			draw2DImageFilterScaled(get_video_driver(), progress_img_bg,
-					core::rect<s32>(img_pos.X, img_pos.Y,
-							img_pos.X + imgW,
-							img_pos.Y + imgH),
-					core::rect<s32>(0, 0, img_size.Width,
-							img_size.Height),
-					0, 0, true);
-
-			draw2DImageFilterScaled(get_video_driver(), progress_img,
-					core::rect<s32>(img_pos.X + (percent_min * imgW) / 100, img_pos.Y,
-							img_pos.X + (percent_max * imgW) / 100,
-							img_pos.Y + imgH),
-					core::rect<s32>(percent_min * img_size.Width / 100, 0,
-							percent_max * img_size.Width / 100,
-							img_size.Height),
-					0, 0, true);
-		}
+	if (show_bar && bar_w > 0) {
+		driver->draw2DRectangle(video::SColor(255, 18, 27, 37),
+				core::rect<s32>(left + pad, bar_y, left + pad + bar_w, bar_y + bar_h));
+		if (hi > lo)
+			driver->draw2DRectangle(video::SColor(255, 99, 183, 141),
+					core::rect<s32>(left + pad + lo * bar_w / 100, bar_y,
+							left + pad + hi * bar_w / 100, bar_y + bar_h));
 	}
-
-	gui::IGUIStaticText *gui_bottom_text = nullptr;
-	if (!bottom_text.empty()) {
-		auto line_height = g_fontengine->getLineHeight();
-		const v2s32 bottom_textsize = v2s32::from(v2u32(
-				g_fontengine->getFont()->getDimension(bottom_text.c_str())));
-		s32 padding = line_height * 0.5f;
-
-		v2s32 offset(
-			imgW == 0 ? bottom_textsize.X * -0.5f : imgW * -0.5f + padding,
-			std::max<s32>(imgH, textsize.Y) * 0.5f + padding
-		);
-		v2s32 pos = center + offset;
-
-		core::rect<s32> rect(pos, pos + bottom_textsize);
-		gui_bottom_text = gui::StaticText::add(guienv, bottom_text, rect, false, false);
+	const s32 label_y = cy - std::max<s32>(line, panel_h / 8);
+	auto *status = gui::StaticText::add(guienv, text,
+			core::rect<s32>(left + pad, label_y, left + panel_w - pad, cy + line / 2),
+			false, true);
+	status->setTextAlignment(gui::EGUIA_CENTER, gui::EGUIA_CENTER);
+	gui::IGUIStaticText *detail = nullptr;
+	if (!bottom_text.empty() && panel_h >= 4 * line) {
+		const s32 y = bar_y + bar_h + std::max<s32>(2, line / 3);
+		detail = gui::StaticText::add(guienv, bottom_text,
+				core::rect<s32>(left + pad, y, left + panel_w - pad, top + panel_h - 2),
+				false, true);
+		detail->setTextAlignment(gui::EGUIA_CENTER, gui::EGUIA_CENTER);
 	}
-
 	guienv->drawAll();
 	driver->endScene();
-	guitext->remove();
-	if (gui_bottom_text)
-		gui_bottom_text->remove();
+	status->remove();
+	if (detail)
+		detail->remove();
 }
 
 std::vector<video::E_DRIVER_TYPE> RenderingEngine::getSupportedVideoDrivers()

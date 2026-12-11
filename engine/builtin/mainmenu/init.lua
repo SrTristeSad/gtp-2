@@ -60,6 +60,17 @@ local function resume_world()
 	menudata.worldlist:set_filtercriteria(game.id)
 	local raw = tonumber(core.settings:get("mainmenu_last_selected_world"))
 	local index = raw and filterlist.get_current_index(menudata.worldlist, raw)
+	local saved_path = core.settings:get("standalone_last_world_path")
+	if saved_path and saved_path ~= "" then
+		index = nil
+		for i, world in ipairs(menudata.worldlist:get_list()) do
+			if world.path == saved_path then
+				index = i
+				raw = menudata.worldlist:get_raw_index(i)
+				break
+			end
+		end
+	end
 	if not index or index < 1 or index > menudata.worldlist:size() then return false end
 	menu_worldmt_legacy(index)
 	core.settings:set("menu_last_game", game.id)

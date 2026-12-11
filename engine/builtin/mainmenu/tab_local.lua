@@ -28,6 +28,12 @@ function apply_game(game)
 
 	local index = filterlist.get_current_index(menudata.worldlist,
 		tonumber(core.settings:get("mainmenu_last_selected_world")))
+	local last_path = core.settings:get("standalone_last_world_path")
+	if last_path and last_path ~= "" then
+		for i, world in ipairs(menudata.worldlist:get_list()) do
+			if world.path == last_path then index = i; break end
+		end
+	end
 	if not index or index < 1 then
 		index = menudata.worldlist:size() > 0 and 1 or 0
 		if index > 0 then
@@ -164,6 +170,8 @@ local function main_button_handler(this, fields, name, tabdata)
 		if event.type == "CHG" and selected ~= nil then
 			core.settings:set("mainmenu_last_selected_world",
 				menudata.worldlist:get_raw_index(selected))
+			local world = menudata.worldlist:get_list()[selected]
+			if world then core.settings:set("standalone_last_world_path", world.path) end
 			return true
 		end
 	end
@@ -221,6 +229,7 @@ local function main_button_handler(this, fields, name, tabdata)
 		local world = menudata.worldlist:get_raw_element(gamedata.selected_world)
 		local game_obj
 		if world then
+			core.settings:set("standalone_last_world_path", world.path)
 			game_obj = pkgmgr.find_by_gameid(world.gameid)
 			core.settings:set("menu_last_game", game_obj.id)
 		end

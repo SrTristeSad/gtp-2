@@ -118,6 +118,8 @@ local function handle(self, fields)
 		core.settings:set("mainmenu_last_selected_world",raw)
 		local index = filterlist.get_current_index(menudata.worldlist,raw)
 		if index and index > 0 then
+			local world = menudata.worldlist:get_list()[index]
+			if world then core.settings:set("standalone_last_world_path",world.path) end
 			local creative = tostring(d.mode == 2)
 			local damage = tostring(d.mode == 1)
 			menu_worldmt(index,"creative_mode",creative)
