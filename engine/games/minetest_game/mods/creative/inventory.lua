@@ -157,32 +157,33 @@ function creative.register_tab(name, title, items)
 			inv.scroll_row = sfinv.catalog_scroll_clamp(inv.scroll_row, inv.size)
 			local esc = minetest.formspec_escape
 			local loc = "detached:creative_" .. player_name
-			local catalog = sfinv.catalog_scroll_begin("creative_scroll")
+			local catalog = sfinv.catalog_style() ..
+				"label[0.65,0.62;" .. esc(title) .. "]" ..
+				"field[3.15,0.3;4.35,0.65;creative_filter;;" .. esc(inv.filter) .. "]" ..
+				"field_enter_after_edit[creative_filter;true]field_close_on_enter[creative_filter;false]" ..
+				"image_button[7.6,0.3;0.65,0.65;creative_search_icon.png;creative_search;]" ..
+				"image_button[8.35,0.3;0.65,0.65;creative_clear_icon.png;creative_clear;]" ..
+				"tooltip[creative_search;" .. esc(S("Search")) .. "]" ..
+				"tooltip[creative_clear;" .. esc(S("Reset")) .. "]" ..
+				sfinv.catalog_scroll_begin("creative_scroll")
 			if inv.size > 0 then
 				catalog = catalog ..
-					"style_type[list;size=1,1;spacing=0.15,0.15]" ..
-					("list[%s;main;0,0;8,%d;0]"):format(loc,math.ceil(inv.size / 8))
+					("list[%s;main;0,0;%d,%d;0]"):format(loc,sfinv.catalog_columns,math.ceil(inv.size / sfinv.catalog_columns))
 			else
 				catalog = catalog .. "label[2.5,1.9;" .. esc(S("No items to show.")) .. "]"
 			end
 			catalog = catalog .. sfinv.catalog_scroll_end("creative_scroll",inv.scroll_row,inv.size)
+			-- Keep the existing eight-slot hotbar; the backpack stays on the Inventory tab.
 			return sfinv.make_formspec(player, context,
 				catalog ..
-				"field[0.4,5.2;5.2,0.7;creative_filter;;" .. esc(inv.filter) .. "]" ..
-				"field_enter_after_edit[creative_filter;true]field_close_on_enter[creative_filter;false]" ..
-				"image_button[5.7,5.2;0.7,0.7;creative_search_icon.png;creative_search;]" ..
-				"image_button[6.5,5.2;0.7,0.7;creative_clear_icon.png;creative_clear;]" ..
-				"tooltip[creative_search;" .. esc(S("Search")) .. "]" ..
-				"tooltip[creative_clear;" .. esc(S("Reset")) .. "]" ..
-				"image[8.0,5.05;0.9,0.9;creative_trash_icon.png]" ..
-				"list[detached:trash;main;8.0,5.0;1,1;]" ..
-				"label[0.4,6.15;" .. esc(S("Inventory / Hotbar")) .. "]" ..
-				"style_type[list;size=1,1;spacing=0.15,0.15]" ..
-				"list[current_player;main;0.4,6.5;8,3;8]" ..
-				"list[current_player;main;0.4,10.1;8,1;0]" ..
+				"label[0.65,6.0;" .. esc(S("Hotbar")) .. "]" ..
+				"list[current_player;main;0.65,6.3;8,1;0]" ..
+				"list[detached:trash;main;7.85,6.3;1,1;]" ..
+				"image[7.85,6.3;0.84,0.84;creative_trash_icon.png]" ..
+				"tooltip[7.85,6.3;0.84,0.84;" .. esc(S("Trash")) .. "]" ..
 				"listring[detached:trash;main]listring[current_player;main]" ..
 				"listring[" .. loc .. ";main]" ..
-				creative.formspec_add, false, "formspec_version[6]size[10.6,11.5]")
+				creative.formspec_add, false, "formspec_version[6]size[10,7.4]")
 
 		end,
 		on_enter = function(self, player, context)
@@ -199,13 +200,13 @@ function creative.register_tab(name, title, items)
 
 			inv.scroll_row = sfinv.catalog_scroll_read(fields.creative_scroll, inv.scroll_row, inv.size)
 			if fields.creative_clear then
-				inv.start_i = 0
+				inv.scroll_row = 0
 				inv.filter = ""
 				sfinv.set_player_inventory_formspec(player, context)
 			elseif (fields.creative_search or
 					fields.key_enter_field == "creative_filter")
 					and fields.creative_filter then
-				inv.start_i = 0
+				inv.scroll_row = 0
 				inv.filter = fields.creative_filter:sub(1, 128) -- truncate to a sane length
 						:gsub("[%z\1-\8\11-\31\127]", "") -- strip naughty control characters (keeps \t and \n)
 						:lower() -- search is case insensitive

@@ -173,9 +173,10 @@ local function is_fuel(item)
 	return minetest.get_craft_result({method="fuel", items={item}}).time > 0
 end
 
-local function item_button_fs(fs, x, y, item, element_name, groups)
-	table.insert(fs, ("item_image_button[%s,%s;1,1;%s;%s;%s]")
-		:format(x, y, item, element_name, groups and "\n"..esc(S("G")) or ""))
+local function item_button_fs(fs, x, y, item, element_name, groups, size)
+	size = size or 1
+	table.insert(fs, ("item_image_button[%s,%s;%s,%s;%s;%s;%s]")
+		:format(x, y, size, size, item, element_name, groups and "\n"..esc(S("G")) or ""))
 
 	local tooltip
 	if groups then
@@ -267,25 +268,27 @@ local function get_formspec(player)
 	local data = player_data[player:get_player_name()]
 	data.scroll_row = sfinv.catalog_scroll_clamp(data.scroll_row, #data.items)
 	local fs = {
-		"style_type[item_image_button;padding=2]",
+		sfinv.catalog_style(),
+		"label[0.65,0.62;" .. esc(S("Recipes")) .. "]",
+		"field[3.15,0.3;4.35,0.65;filter;;" .. esc(data.filter) .. "]",
+		"image_button[7.6,0.3;0.65,0.65;craftguide_search_icon.png;search;]",
+		"image_button[8.35,0.3;0.65,0.65;craftguide_clear_icon.png;clear;]",
+		"tooltip[search;" .. esc(S("Search")) .. "]",
+		"tooltip[clear;" .. esc(S("Reset")) .. "]",
+		"field_enter_after_edit[filter;true]field_close_on_enter[filter;false]",
 		sfinv.catalog_scroll_begin("recipe_scroll"),
 	}
 	if #data.items == 0 then
 		fs[#fs+1] = "label[2.5,1.9;" .. esc(S("No items to show.")) .. "]"
 	else
 		for i, item in ipairs(data.items) do
-			local x, y = coords(i-1,8)
-			item_button_fs(fs, x*1.15, y*1.15, item, item)
+			local x, y = coords(i-1,sfinv.catalog_columns)
+			item_button_fs(fs, x*sfinv.catalog_pitch, y*sfinv.catalog_pitch, item, item, nil, 0.84)
 		end
 	end
 	fs[#fs+1] = sfinv.catalog_scroll_end("recipe_scroll",data.scroll_row,#data.items)
-	fs[#fs+1] = "field[0.4,5.2;6.5,0.7;filter;;" .. esc(data.filter) .. "]" ..
-		"image_button[7.0,5.2;0.7,0.7;craftguide_search_icon.png;search;]" ..
-		"image_button[7.8,5.2;0.7,0.7;craftguide_clear_icon.png;clear;]" ..
-		"tooltip[search;" .. esc(S("Search")) .. "]" ..
-		"tooltip[clear;" .. esc(S("Reset")) .. "]" ..
-		"field_enter_after_edit[filter;true]field_close_on_enter[filter;false]"
-	fs[#fs+1] = "box[0.4,6.15;9.75,3.8;#333333]container[0.8,6.5]"
+	fs[#fs+1] = "box[0.65,6.0;8.65,3.55;#B1B1B1]container[1.0,6.2]"
+
 	if data.recipes then
 		recipe_fs(fs,data)
 	elseif data.prev_item then
@@ -409,7 +412,7 @@ end)
 sfinv.register_page("mtg_craftguide:craftguide", {
 	title = esc(S("Recipes")),
 	get = function(self, player, context)
-		return sfinv.make_formspec(player, context, get_formspec(player), false, "formspec_version[6]size[10.6,10.3]")
+		return sfinv.make_formspec(player, context, get_formspec(player), false, "formspec_version[6]size[10,9.8]")
 	end,
 	on_player_receive_fields = function(self, player, context, fields)
 		if on_receive_fields(player, fields) then

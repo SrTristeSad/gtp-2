@@ -68,9 +68,12 @@ end
 
 
 -- Shared native scrollable item grid. One scroll unit equals one row.
--- Real coordinates: 8 columns, 4 visible rows, 1.15 units per row.
+-- Classic catalog: 9 columns and 5 visible rows; independent of player inventory size.
+sfinv.catalog_columns = 9
+sfinv.catalog_rows = 5
+sfinv.catalog_pitch = 0.9
 function sfinv.catalog_scroll_max(count)
-	return math.max(0, math.ceil(count / 8) - 4)
+	return math.max(0, math.ceil(count / sfinv.catalog_columns) - sfinv.catalog_rows)
 end
 
 function sfinv.catalog_scroll_clamp(row, count)
@@ -88,15 +91,24 @@ function sfinv.catalog_scroll_read(field, previous, count)
 	return sfinv.catalog_scroll_clamp(row, count)
 end
 
+function sfinv.catalog_style()
+	return "bgcolor[#C6C6C6;both;#00000080]" ..
+		"style_type[label;textcolor=#333333]" ..
+		"style_type[list;size=0.84,0.84;spacing=0.06,0.06]" ..
+		"style_type[item_image_button;border=true;bgcolor=#8B8B8B;padding=1;textcolor=#FFFFFF]" ..
+		"style_type[item_image_button:hovered;bgcolor=#BBBBBB]" ..
+		"listcolors[#8B8B8B;#BBBBBB;#555555;#171717;#FFFFFF]"
+end
+
 function sfinv.catalog_scroll_begin(name)
-	return "scroll_container[0.4,0.3;9.2,4.6;" .. name .. ";vertical;1.15]"
+	return "scroll_container[0.65,1.25;8.1,4.5;" .. name .. ";vertical;0.9]"
 end
 
 function sfinv.catalog_scroll_end(name, row, count)
 	local max = sfinv.catalog_scroll_max(count)
 	return "scroll_container_end[]" ..
-		("scrollbaroptions[min=0;max=%d;smallstep=1;largestep=4;thumbsize=4;arrows=show]"):format(max) ..
-		("scrollbar[9.7,0.3;0.45,4.6;vertical;%s;%d]"):format(name,sfinv.catalog_scroll_clamp(row,count)) ..
+		("scrollbaroptions[min=0;max=%d;smallstep=1;largestep=5;thumbsize=5;arrows=hide]"):format(max) ..
+		("scrollbar[8.85,1.25;0.45,4.5;vertical;%s;%d]"):format(name,sfinv.catalog_scroll_clamp(row,count)) ..
 		"scrollbaroptions[min=0;max=1000;smallstep=10;largestep=100;thumbsize=1;arrows=default]"
 end
 
