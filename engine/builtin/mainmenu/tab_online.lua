@@ -96,10 +96,10 @@ local function get_formspec(tabview, name, tabdata)
 	end
 
 	local retval =
-		"style_type[button;border=false;bgcolor=#344558;textcolor=#FFFFFF]" ..
-		"style_type[button:hovered;bgcolor=#465D72]" ..
-		"style[btn_mp_login;bgcolor=#39765B]" ..
-		"box[0.15,0.15;9.5,6.75;#18232FEF]" ..
+		"style_type[button;border=true;bgcolor=#777777;textcolor=#FFFFFF]" ..
+		"style_type[button:hovered;bgcolor=#969696]" ..
+		"style[btn_mp_login;bgcolor=#777777]" ..
+		"box[0.15,0.15;9.5,6.75;#222222DE]" ..
 		-- Search
 		"field[0.25,0.25;7,0.75;te_search;;" .. core.formspec_escape(tabdata.search_for) .. "]" ..
 		"tooltip[te_search;" .. core.formspec_escape(table.concat({
@@ -121,7 +121,7 @@ local function get_formspec(tabview, name, tabdata)
 		"container_end[]" ..
 
 		"container[9.75,0]" ..
-		"box[0.05,0.15;5.55,6.75;#18232FEF]" ..
+		"box[0.05,0.15;5.55,6.75;#222222DE]" ..
 
 		-- TRANSLATORS: Network address
 		"label[0.25,0.35;" .. fgettext("Address") .. "]" ..
@@ -134,7 +134,7 @@ local function get_formspec(tabview, name, tabdata)
 
 		-- Description Background
 		"label[0.25,1.6;" .. fgettext("Server Description") .. "]" ..
-		"box[0.25,1.85;5.25,2.7;#263747]"..
+		"box[0.25,1.85;5.25,2.7;#333333]"..
 
 		-- Name / Password
 		"container[0,4.8]" ..
@@ -258,7 +258,7 @@ local function get_formspec(tabview, name, tabdata)
 		"align=inline,padding=0.25,width=1.5;" ..
 		"color,align=inline,span=1;" ..
 		"text,align=inline,padding=1]" ..
-		"table[0.25,1;9.25,5.8;servers;"
+		"table[0.25,1;9.25,5.0;servers;"
 
 	local servers = get_sorted_servers()
 
@@ -296,7 +296,7 @@ local function get_formspec(tabview, name, tabdata)
 	end
 	retval = retval .. ";" .. selected_row_idx .. "]"
 
-	return retval
+	return retval .. "button[0.25,6.15;3.4,0.65;online_back;" .. fgettext("Back") .. "]"
 end
 
 --------------------------------------------------------------------------------
@@ -500,6 +500,7 @@ local function search_server_list(input, tabdata)
 end
 
 local function main_button_handler(tabview, fields, name, tabdata)
+	if fields.online_back then tabview:set_tab("home"); return true end
 	if fields.te_name then
 		gamedata.playername = fields.te_name
 		core.settings:set("name", fields.te_name)

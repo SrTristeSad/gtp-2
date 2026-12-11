@@ -31,42 +31,46 @@ end
 
 local function formspec(d)
 	local f = {
-		"formspec_version[6]size[14,8,false]bgcolor[#111923EE;true]",
-		"style_type[button;border=false;bgcolor=#344558;textcolor=#FFFFFF]",
-		"style_type[button:hovered;bgcolor=#465D72]",
-		"style[world_create_confirm;bgcolor=#39765B]",
-		"label[0.5,0.42;" .. tr("Create a new world") .. "]",
-		"box[0.35,0.95;6.45,5.75;#202D3B]",
-		"box[7,0.95;6.65,5.75;#202D3B]",
-		"label[0.7,1.28;" .. tr("World identity") .. "]",
-		"field[0.7,1.95;5.75,0.75;world_name;" .. tr("World name") .. ";" .. esc(d.name) .. "]",
-		"field_close_on_enter[world_name;false]",
-		"field[0.7,3.05;5.75,0.75;world_seed;" .. tr("Seed (optional)") .. ";" .. esc(d.seed) .. "]",
-		"field_close_on_enter[world_seed;false]",
-		"label[0.7,4.18;" .. tr("Game mode") .. "]",
-		"dropdown[0.7,4.48;5.75,0.75;world_mode;" .. tr("Survival") .. "," .. tr("Creative") .. ";" .. d.mode .. ";true]",
-		"textarea[0.7,5.47;5.75,0.9;;;" .. (d.mode == 1 and tr("Gather resources and build with damage enabled.") or tr("Build freely without damage.")) .. "]",
-		"label[7.35,1.28;" .. tr("Terrain") .. "]",
+		"formspec_version[6]size[13,8,false]bgcolor[#222222DD;true]",
+		"style_type[button;border=true;bgcolor=#777777;textcolor=#FFFFFF]",
+		"style_type[button:hovered;bgcolor=#969696]",
+		"label[5.0,0.42;" .. tr("Create new world") .. "]",
+		"box[0.4,1.5;12.2,5.2;#191919E8]",
+		"button[0.4,0.85;4,0.6;world_page_game;" .. tr("Game") .. "]",
+		"button[4.5,0.85;4,0.6;world_page_world;" .. tr("World") .. "]",
+		"button[8.6,0.85;4,0.6;world_page_more;" .. tr("More") .. "]",
 	}
-	local labels = {}
-	for _, t in ipairs(d.terrains) do labels[#labels+1] = tr(t[2]) end
 	local terrain = d.terrains[d.terrain]
-	if terrain then
-		f[#f+1] = "dropdown[7.35,1.7;5.95,0.75;world_terrain;" .. table.concat(labels,",") .. ";" .. d.terrain .. ";true]"
-		f[#f+1] = "textarea[7.35,2.65;5.95,1.05;;;" .. tr(terrain[3]) .. "]"
-		if terrain[1] ~= "singlenode" then
-			for i,opt in ipairs({{"caves","Caves"},{"dungeons","Underground structures"},{"decorations","Trees and plants"}}) do
-				f[#f+1] = ("checkbox[7.35,%.2f;world_flag_%s;%s;%s]"):format(3.85+(i-1)*0.53,opt[1],tr(opt[2]),tostring(d.flags[opt[1]] == true))
-			end
-			if terrain[1] == "flat" then
-				f[#f+1] = "checkbox[7.35,5.55;world_lakes;" .. tr("Lakes") .. ";" .. tostring(d.flat.lakes == true) .. "]"
-			end
+	if d.page == "game" then
+		f[#f+1] = "field[3.2,2.35;6.6,0.8;world_name;" .. tr("World name") .. ";" .. esc(d.name) .. "]"
+		f[#f+1] = "field_close_on_enter[world_name;false]"
+		f[#f+1] = "label[3.2,3.55;" .. tr("Game mode") .. "]"
+		f[#f+1] = "dropdown[3.2,3.85;6.6,0.8;world_mode;" .. tr("Survival") .. "," .. tr("Creative") .. ";" .. d.mode .. ";true]"
+		f[#f+1] = "textarea[3.2,4.95;6.6,1.25;;;" .. (d.mode == 1 and tr("Gather resources and build with damage enabled.") or tr("Build freely without damage.")) .. "]"
+	elseif d.page == "world" then
+		f[#f+1] = "field[3.2,2.35;6.6,0.8;world_seed;" .. tr("Seed (optional)") .. ";" .. esc(d.seed) .. "]"
+		f[#f+1] = "field_close_on_enter[world_seed;false]"
+		local labels = {}
+		for _, t in ipairs(d.terrains) do labels[#labels+1] = tr(t[2]) end
+		if terrain then
+			f[#f+1] = "label[3.2,3.55;" .. tr("Terrain") .. "]"
+			f[#f+1] = "dropdown[3.2,3.85;6.6,0.8;world_terrain;" .. table.concat(labels,",") .. ";" .. d.terrain .. ";true]"
+			f[#f+1] = "textarea[3.2,4.95;6.6,1.25;;;" .. tr(terrain[3]) .. "]"
 		end
+	elseif terrain and terrain[1] ~= "singlenode" then
+		for i,opt in ipairs({{"caves","Caves"},{"dungeons","Underground structures"},{"decorations","Trees and plants"}}) do
+			f[#f+1] = ("checkbox[3.2,%.2f;world_flag_%s;%s;%s]"):format(2.25+(i-1)*0.85,opt[1],tr(opt[2]),tostring(d.flags[opt[1]] == true))
+		end
+		if terrain[1] == "flat" then
+			f[#f+1] = "checkbox[3.2,4.8;world_lakes;" .. tr("Lakes") .. ";" .. tostring(d.flat.lakes == true) .. "]"
+		end
+	else
+		f[#f+1] = "label[3.2,2.7;" .. tr("No additional options for this terrain.") .. "]"
 	end
-	if d.error then f[#f+1] = "label[0.5,7.0;" .. esc(d.error) .. "]" end
-	f[#f+1] = "button[0.5,7.35;3.1,0.5;world_create_cancel;" .. tr("Back") .. "]"
-	f[#f+1] = "button[5.25,7.18;3.6,0.65;world_create_save;" .. tr("Create only") .. "]" ..
-		"button[9.1,7.18;4.4,0.65;world_create_confirm;" .. tr("Create and play") .. "]"
+	if d.error then f[#f+1] = "label[0.5,6.95;" .. esc(d.error) .. "]" end
+	f[#f+1] = "button[0.5,7.3;3.9,0.6;world_create_cancel;" .. tr("Back") .. "]"
+	f[#f+1] = "button[4.55,7.3;3.9,0.6;world_create_save;" .. tr("Create only") .. "]"
+	f[#f+1] = "button[8.6,7.3;3.9,0.6;world_create_confirm;" .. tr("Create and play") .. "]"
 	return table.concat(f)
 end
 
@@ -88,6 +92,9 @@ local function handle(self, fields)
 		if v ~= nil then d.flags[k] = v == "true" end
 	end
 	if fields.world_lakes ~= nil then d.flat.lakes = fields.world_lakes == "true" end
+	for _, page in ipairs({"game","world","more"}) do
+		if fields["world_page_"..page] then d.page = page; return true end
+	end
 	if not fields.world_create_confirm and not fields.world_create_save then
 		return fields.world_mode ~= nil or fields.world_terrain ~= nil or fields.world_lakes ~= nil or
 			fields.world_flag_caves ~= nil or fields.world_flag_dungeons ~= nil or fields.world_flag_decorations ~= nil
@@ -142,7 +149,7 @@ end
 function create_create_world_dlg()
 	local d = dialog_create("sp_create_world",formspec,handle,nil)
 	d.data = {
-		name = "", seed = "", mode = 1, terrain = 1,
+		name = "", seed = "", mode = 1, terrain = 1, page = "game",
 		terrains = available_terrains(),
 		flags = core.settings:get_flags("mg_flags") or {},
 		flat = core.settings:get_flags("mgflat_spflags") or {},

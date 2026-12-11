@@ -384,9 +384,9 @@ void GameFormSpec::showPauseMenu()
 
 	os << "formspec_version[2]" << SIZE_TAG
 		<< "bgcolor[#101820A0;true]"
-		<< "box[4.95,0.15;4.35,6.9;#202D3BEE]"
-		<< "style_type[button,button_exit;border=false;bgcolor=#344558;textcolor=#FFFFFF]"
-		<< "style[btn_continue;bgcolor=#39765B]";
+		<< "box[4.95,0.15;4.35,6.9;#333333]"
+		<< "style_type[button,button_exit;border=false;bgcolor=#777777;textcolor=#FFFFFF]"
+		<< "style[btn_continue;bgcolor=#777777]";
 
 	if (simple_singleplayer_mode) {
 		os << "style_type[label;halign=center;valign=center]";

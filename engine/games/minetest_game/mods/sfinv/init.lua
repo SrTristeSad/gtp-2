@@ -19,7 +19,7 @@ sfinv.register_page("sfinv:crafting", {
 				";0,160;false;true;0,0;0]"
 		end
 		return sfinv.make_formspec(player, context,
-			"box[0,0.1;8,4.65;#202D3B]" ..
+			"box[0,0.1;8,4.65;#333333]" ..
 			"label[0.2,0.42;" .. esc(S("Character")) .. "]" ..
 			model ..
 			"label[2.85,0.42;" .. esc(S("Crafting")) .. "]" ..

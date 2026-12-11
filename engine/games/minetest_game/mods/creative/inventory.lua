@@ -163,7 +163,7 @@ function creative.register_tab(name, title, items)
 				"label[5.8,4.15;" .. minetest.colorize("#FFFF00", tostring(pagenum)) .. " / " .. tostring(pagemax) .. "]" ..
 				[[
 					image[4.08,4.2;0.8,0.8;creative_trash_icon.png]
-					listcolors[#253545;#476079;#53677A;#17212D;#FFF]
+					listcolors[#888888;#AAAAAA;#333333;#222222;#FFF]
 					list[detached:trash;main;4.02,4.1;1,1;]
 					listring[]
 					image_button[5,4.05;0.8,0.8;creative_prev_icon.png;creative_prev;]

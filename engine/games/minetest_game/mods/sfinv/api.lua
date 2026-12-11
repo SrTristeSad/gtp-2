@@ -37,9 +37,9 @@ function sfinv.get_nav_fs(player, context, nav, current_idx)
 end
 
 local inventory_style = [[
-		bgcolor[#17212DEB;true]
-		listcolors[#253545;#476079;#53677A;#17212D;#FFFFFF]
-		style_type[button;border=false;bgcolor=#344558;textcolor=#FFFFFF]
+		bgcolor[#222222DD;true]
+		listcolors[#888888;#AAAAAA;#333333;#222222;#FFFFFF]
+		style_type[button;border=true;bgcolor=#777777;textcolor=#FFFFFF]
 	]]
 
 local theme_inv = [[
