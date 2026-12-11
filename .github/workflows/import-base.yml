@@ -1,0 +1,33 @@
+name: Importar base original
+on:
+  push:
+    paths:
+      - '.github/workflows/import-base.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Importar fontes fixadas
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -e engine ]; then
+            echo "A base ja existe. Nenhum arquivo sera sobrescrito."
+            exit 0
+          fi
+          mkdir -p engine
+          curl --fail --location --retry 3 https://codeload.github.com/luanti-org/luanti/tar.gz/d4692a50d06084b2ad422a8c6b050693563225af | tar -xz --strip-components=1 -C engine
+          mkdir -p engine/games/minetest_game
+          curl --fail --location --retry 3 https://codeload.github.com/luanti-org/minetest_game/tar.gz/9e895af6e9feb98332fa1a778001442f5669bc20 | tar -xz --strip-components=1 -C engine/games/minetest_game
+          test -f engine/CMakeLists.txt
+          test -f engine/games/minetest_game/game.conf
+          printf '# Base do jogo\n\nMotor: Luanti 5.18.1 (d4692a50d06084b2ad422a8c6b050693563225af).\n\nGameplay: Minetest Game (9e895af6e9feb98332fa1a778001442f5669bc20).\n\nFontes originais em engine/ e engine/games/minetest_game/. Licencas e creditos originais preservados. Nenhuma mecanica propria implementada nesta etapa.\n' > README.md
+          git add -f engine README.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Import Luanti 5.18.1 and Minetest Game upstream sources'
+          git push
