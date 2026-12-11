@@ -2,6 +2,7 @@
 local S = minetest.get_translator("avatar")
 local esc = minetest.formspec_escape
 local metadata_key = "avatar:appearance_v1"
+local wardrobe = dofile(minetest.get_modpath("avatar") .. "/wardrobe.lua")
 local palettes = {
 	skin = { "#F4CFAD", "#DCA47C", "#AD704E", "#75472F", "#4B3027" },
 	hair = { "#392B27", "#80532C", "#C7A05B", "#9E4A31", "#D5D4D1", "#252B37" },
@@ -61,14 +62,15 @@ end
 
 local function apply(player, d)
 	if not supported(player) then return false end
-	player_api.set_textures(player, {texture(d)})
+	player_api.set_textures(player, {wardrobe.compose(player, texture(d))})
 	return true
 end
 
 minetest.register_on_joinplayer(function(player)
 	-- player_api has already registered the default model.
+	wardrobe.prepare(player)
 	local d = load_appearance(player)
-	if player:get_meta():get_string(metadata_key) ~= "" then apply(player, d) end
+	apply(player, d)
 	-- Refresh the inventory preview after appearance initialization.
 	local name = player:get_player_name()
 	minetest.after(0, function()
@@ -89,7 +91,7 @@ local function render(self, player, context)
 		"box[5.1,0.65;6.65,6.75;#202D3B]",
 		"label[0.55,0.95;" .. esc(S("Character preview")) .. "]",
 		"model[0.6,1.25;3.9,5.5;avatar_model;character.b3d;" ..
-			esc(texture(d)) .. ";0,160;false;true;0,0;0]",
+			esc(wardrobe.compose(player, texture(d))) .. ";0,160;false;true;0,0;0]",
 		"label[0.55,7.05;" .. esc(S("Drag to rotate")) .. "]",
 		"style[avatar_save;bgcolor=#39765B]",
 		"label[5.45,0.95;" .. esc(S("Appearance")) .. "]",
@@ -164,3 +166,5 @@ sfinv.register_page("avatar:appearance", {
 		return false
 	end,
 })
+
+wardrobe.register(function(player) apply(player, load_appearance(player)) end, supported)
