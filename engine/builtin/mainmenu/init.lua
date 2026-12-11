@@ -209,6 +209,20 @@ local function init_globals()
 	local parent = tv_main
 	parent = migrate_keybindings(parent)
 
+	-- Migrate the old I/E bindings once, including portable builds that
+	-- temporarily use the upstream executable. Preserve custom mappings.
+	if not core.settings:get_bool("standalone_controls_v1", false) then
+		local inv = core.settings:get("keymap_inventory")
+		local aux = core.settings:get("keymap_aux1")
+		if inv == "SYSTEM_SCANCODE_12|GAMEPAD_BUTTON_3" or inv == "SYSTEM_SCANCODE_12" then
+			if aux == "SYSTEM_SCANCODE_8|GAMEPAD_BUTTON_2" or aux == "SYSTEM_SCANCODE_8" then
+				core.settings:set("keymap_aux1", aux:gsub("SYSTEM_SCANCODE_8", "SYSTEM_SCANCODE_224"))
+			end
+			core.settings:set("keymap_inventory", inv:gsub("SYSTEM_SCANCODE_12", "SYSTEM_SCANCODE_8"))
+		end
+		core.settings:set_bool("standalone_controls_v1", true)
+	end
+
 
 	-- asynchronous, will only be shown if we're still on "maintab"
 
