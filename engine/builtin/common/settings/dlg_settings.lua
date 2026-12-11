@@ -113,80 +113,6 @@ local function load()
 		end,
 	}
 
-
-	-- Player-oriented presets; use existing engine settings and keep advanced controls available.
-	local profiles = {
-		performance = {
-			viewing_range = "80", smooth_lighting = "false", enable_dynamic_shadows = "false",
-			shadow_map_texture_size = "512", enable_bloom = "false", enable_volumetric_lighting = "false",
-			enable_auto_exposure = "false", antialiasing = "none", enable_fog = "true",
-			bilinear_filter = "false", trilinear_filter = "false", anisotropic_filter = "false",
-		},
-		balanced = {
-			viewing_range = "160", smooth_lighting = "true", enable_dynamic_shadows = "false",
-			shadow_map_texture_size = "1024", enable_bloom = "false", enable_volumetric_lighting = "false",
-			enable_auto_exposure = "false", antialiasing = "none", enable_fog = "true",
-			bilinear_filter = "false", trilinear_filter = "false", anisotropic_filter = "false",
-		},
-		quality = {
-			viewing_range = "240", smooth_lighting = "true", enable_dynamic_shadows = "true",
-			shadow_map_texture_size = "2048", enable_bloom = "false", enable_volumetric_lighting = "false",
-			enable_auto_exposure = "false", antialiasing = "fsaa", enable_fog = "true",
-			bilinear_filter = "false", trilinear_filter = "false", anisotropic_filter = "true",
-		},
-	}
-	local function matches_profile(values)
-		for key, value in pairs(values) do
-			if key ~= "enable_dynamic_shadows" or core.driver_supports_shadows() then
-				if core.settings:get(key) ~= value then return false end
-			elseif core.settings:get_bool(key) then return false end
-		end
-		return true
-	end
-	local graphics_presets = {
-		query_text = fgettext_ne("Graphics quality performance balanced presets"),
-		context = "client",
-		full_width = true,
-		get_formspec = function(self, avail_w)
-			local current = fgettext("Custom")
-			local options = {{"performance", "Performance"}, {"balanced", "Balanced"}, {"quality", "High quality"}}
-			local w = (avail_w - 0.3) / 3
-			local form = {}
-			for i, option in ipairs(options) do
-				if matches_profile(profiles[option[1]]) then current = fgettext(option[2]) end
-				form[#form + 1] = ("button[%f,0.7;%f,0.8;gfx_%s;%s]"):format((i-1)*(w+0.15),w,option[1],fgettext(option[2]))
-			end
-			return "label[0,0.25;" .. fgettext("Current profile: $1", current) .. "]" ..
-				table.concat(form) .. "textarea[0,1.75;" .. avail_w .. ",1.25;;;" ..
-				fgettext("Choose a profile to change graphics settings. Some changes need a restart. You can customize each option below.") .. "]", 3.1
-		end,
-		on_submit = function(self, fields)
-			for id, values in pairs(profiles) do
-				if fields["gfx_" .. id] then
-					for key, value in pairs(values) do
-						if key == "enable_dynamic_shadows" and not core.driver_supports_shadows() then value = "false" end
-						core.settings:set(key, value)
-					end
-					return true
-				end
-			end
-			return false
-		end,
-	}
-
-	add_page({
-		id = "quick_play",
-		title = fgettext_ne("Quick settings"),
-		content = {
-			{ heading = fgettext_ne("Graphics presets") }, graphics_presets,
-			"viewing_range", "fps_max", "fov", "smooth_lighting", "enable_dynamic_shadows",
-			"shadow_map_texture_size", "antialiasing",
-			{ heading = fgettext_ne("Display and interface") },
-			"fullscreen", "vsync", "gui_scaling", "hud_scaling",
-			{ heading = fgettext_ne("Audio and controls") }, "sound_volume", "mouse_sensitivity",
-		},
-	})
-
 	add_page({
 		id = "accessibility",
 		title = fgettext_ne("Accessibility"),
@@ -584,7 +510,7 @@ local formspec_show_hack = false
 
 
 local function get_formspec(dialogdata)
-	local page_id = dialogdata.page_id or "quick_play"
+	local page_id = dialogdata.page_id or "accessibility"
 	local page = filtered_page_by_id[page_id]
 
 	local extra_h = 1 -- not included in tabsize.height
@@ -610,26 +536,26 @@ local function get_formspec(dialogdata)
 		"formspec_version[6]",
 		"size[", tostring(tabsize.width), ",", tostring(tabsize.height + extra_h), "]",
 		core.settings:get_bool("touch_gui") and "padding[0.01,0.01]" or "",
-		"bgcolor[#222222;true]",
+		"bgcolor[#0000]",
 
 		-- HACK: this is needed to allow resubmitting the same formspec
 		formspec_show_hack and " " or "",
 
-		"box[0,0;", tostring(tabsize.width), ",", tostring(tabsize.height), ";#222222DE]",
+		"box[0,0;", tostring(tabsize.width), ",", tostring(tabsize.height), ";#0000008C]",
 
 		("button[0,%f;%f,0.8;back;%s]"):format(
 				tabsize.height + 0.2, back_w,
 				-- TRANSLATORS: Button text to go back
 				fgettext("Back")),
 
-		("box[%f,%f;%f,0.8;#222222DE]"):format(
+		("box[%f,%f;%f,0.8;#0000008C]"):format(
 			back_w + 0.2, tabsize.height + 0.2, checkbox_w),
 		("checkbox[%f,%f;show_technical_names;%s;%s]"):format(
 			back_w + 2*0.2, tabsize.height + 0.6,
 			-- TRANSLATORS: Checkbox that toggles displaying the technical setting names
 			fgettext("Show technical names"), tostring(show_technical_names)),
 
-		("box[%f,%f;%f,0.8;#222222DE]"):format(
+		("box[%f,%f;%f,0.8;#0000008C]"):format(
 			back_w + 2*0.2 + checkbox_w, tabsize.height + 0.2, checkbox_w),
 		("checkbox[%f,%f;show_advanced;%s;%s]"):format(
 			back_w + 3*0.2 + checkbox_w, tabsize.height + 0.6,
@@ -662,7 +588,7 @@ local function get_formspec(dialogdata)
 			y = y + 0.82
 		end
 		fs[#fs + 1] = ("box[0,%f;%f,0.8;%s]"):format(
-			y, left_pane_width-left_pane_padding, other_page.id == page_id and "#777777" or "#777777")
+			y, left_pane_width-left_pane_padding, other_page.id == page_id and "#467832FF" or "#3339")
 		fs[#fs + 1] = ("button[0,%f;%f,0.8;page_%s;%s]")
 			:format(y, left_pane_width-left_pane_padding, other_page.id, fgettext(other_page.title))
 		y = y + 0.82

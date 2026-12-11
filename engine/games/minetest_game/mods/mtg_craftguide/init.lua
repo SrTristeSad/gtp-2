@@ -173,10 +173,9 @@ local function is_fuel(item)
 	return minetest.get_craft_result({method="fuel", items={item}}).time > 0
 end
 
-local function item_button_fs(fs, x, y, item, element_name, groups, size)
-	size = size or 1
-	table.insert(fs, ("item_image_button[%s,%s;%s,%s;%s;%s;%s]")
-		:format(x, y, size, size, item, element_name, groups and "\n"..esc(S("G")) or ""))
+local function item_button_fs(fs, x, y, item, element_name, groups)
+	table.insert(fs, ("item_image_button[%s,%s;1.05,1.05;%s;%s;%s]")
+		:format(x, y, item, element_name, groups and "\n"..esc(S("G")) or ""))
 
 	local tooltip
 	if groups then
@@ -265,39 +264,51 @@ local function recipe_fs(fs, data)
 end
 
 local function get_formspec(player)
-	local data = player_data[player:get_player_name()]
-	data.scroll_row = sfinv.catalog_scroll_clamp(data.scroll_row, #data.items)
-	local fs = {
-		"label[0.65,1.42;" .. esc(S("Recipes")) .. "]",
-		"field[3.15,1.1;4.35,0.65;filter;;" .. esc(data.filter) .. "]",
-		"image_button[7.6,1.1;0.65,0.65;craftguide_search_icon.png;search;]",
-		"image_button[8.35,1.1;0.65,0.65;craftguide_clear_icon.png;clear;]",
-		"tooltip[search;" .. esc(S("Search")) .. "]",
-		"tooltip[clear;" .. esc(S("Reset")) .. "]",
-		"field_enter_after_edit[filter;true]field_close_on_enter[filter;false]",
-		sfinv.catalog_scroll_begin("recipe_scroll"),
-	}
+	local name = player:get_player_name()
+	local data = player_data[name]
+	data.pagemax = math.max(1, math.ceil(#data.items / 32))
+
+	local fs = {}
+	table.insert(fs,
+		"style_type[item_image_button;padding=2]"..
+		"field[0.3,4.2;2.8,1.2;filter;;"..esc(data.filter).."]"..
+		"label[5.8,4.15;"..minetest.colorize("yellow", data.pagenum).." / "..
+			data.pagemax.."]"..
+		"image_button[2.63,4.05;0.8,0.8;craftguide_search_icon.png;search;]"..
+		"image_button[3.25,4.05;0.8,0.8;craftguide_clear_icon.png;clear;]"..
+		"image_button[5,4.05;0.8,0.8;craftguide_prev_icon.png;prev;]"..
+		"image_button[7.25,4.05;0.8,0.8;craftguide_next_icon.png;next;]"..
+		"tooltip[search;"..esc(S("Search")).."]"..
+		"tooltip[clear;"..esc(S("Reset")).."]"..
+		"tooltip[prev;"..esc(S("Previous page")).."]"..
+		"tooltip[next;"..esc(S("Next page")).."]"..
+		"field_enter_after_edit[filter;true]"..
+		"field_close_on_enter[filter;false]")
+
 	if #data.items == 0 then
-		fs[#fs+1] = "label[2.5,1.9;" .. esc(S("No items to show.")) .. "]"
+		table.insert(fs, "label[3,2;"..esc(S("No items to show.")).."]")
 	else
-		for i, item in ipairs(data.items) do
-			local x, y = coords(i-1,sfinv.catalog_columns)
-			item_button_fs(fs, x*sfinv.catalog_pitch, y*sfinv.catalog_pitch, item, item, nil, 0.84)
+		local first_item = (data.pagenum - 1) * 32
+		for i = first_item, first_item + 31 do
+			local item = data.items[i + 1]
+			if not item then
+				break
+			end
+			local x, y = coords(i % 32, 8)
+			item_button_fs(fs, x, y, item, item)
 		end
 	end
-	fs[#fs+1] = sfinv.catalog_scroll_end("recipe_scroll",data.scroll_row,#data.items)
-	fs[#fs+1] = "box[0.65,6.8;8.65,3.65;#B1B1B1]container[1.0,7.05]"
 
+	table.insert(fs, "container[0,5.6]")
 	if data.recipes then
-		recipe_fs(fs,data)
+		recipe_fs(fs, data)
 	elseif data.prev_item then
-		fs[#fs+1] = ("label[1.5,1;%s]"):format(esc(data.show_usages
-			and S("No usages.") .. "\n" .. S("Click again to show recipes.")
-			or S("No recipes.") .. "\n" .. S("Click again to show usages.")))
-	else
-		fs[#fs+1] = "label[1.5,1;" .. esc(S("Select an item to see its recipes.")) .. "]"
+		table.insert(fs, ("label[2,1;%s]"):format(esc(data.show_usages
+			and S("No usages.").."\n"..S("Click again to show recipes.")
+			or S("No recipes.").."\n"..S("Click again to show usages."))))
 	end
-	fs[#fs+1] = "container_end[]"
+	table.insert(fs, "container_end[]")
+
 	return table.concat(fs)
 end
 
@@ -326,12 +337,10 @@ end
 local function on_receive_fields(player, fields)
 	local name = player:get_player_name()
 	local data = player_data[name]
-	if not data then return end
-	data.scroll_row = sfinv.catalog_scroll_read(fields.recipe_scroll,data.scroll_row,#data.items)
 
 	if fields.clear then
 		data.filter = ""
-		data.scroll_row = 0
+		data.pagenum = 1
 		data.prev_item = nil
 		data.recipes = nil
 		data.items = init_items
@@ -346,12 +355,23 @@ local function on_receive_fields(player, fields)
 			return
 		end
 		data.filter = new
-		data.scroll_row = 0
+		data.pagenum = 1
 		execute_search(data)
 		return true
 
+	elseif fields.prev or fields.next then
+		if data.pagemax == 1 then
+			return
+		end
+		data.pagenum = data.pagenum + (fields.next and 1 or -1)
+		if data.pagenum > data.pagemax then
+			data.pagenum = 1
+		elseif data.pagenum == 0 then
+			data.pagenum = data.pagemax
+		end
+		return true
+
 	elseif fields.recipe_next or fields.recipe_prev then
-		if not data.recipes or #data.recipes == 0 then return end
 		data.rnum = data.rnum + (fields.recipe_next and 1 or -1)
 		if data.rnum > #data.recipes then
 			data.rnum = 1
@@ -364,11 +384,8 @@ local function on_receive_fields(player, fields)
 		local item
 		for field in pairs(fields) do
 			if field:find(":") then
-				local candidate = field:match("[%w_:]+")
-				if recipes_cache[candidate] or usages_cache[candidate] then
-					item = candidate
-					break
-				end
+				item = field:match("[%w_:]+")
+				break
 			end
 		end
 		if not item then
@@ -397,7 +414,7 @@ minetest.register_on_joinplayer(function(player)
 
 	player_data[name] = {
 		filter = "",
-		scroll_row = 0,
+		pagenum = 1,
 		items = init_items,
 		lang_code = info.lang_code
 	}
@@ -411,7 +428,7 @@ end)
 sfinv.register_page("mtg_craftguide:craftguide", {
 	title = esc(S("Recipes")),
 	get = function(self, player, context)
-		return sfinv.make_catalog_formspec(player, context, get_formspec(player))
+		return sfinv.make_formspec(player, context, get_formspec(player))
 	end,
 	on_player_receive_fields = function(self, player, context, fields)
 		if on_receive_fields(player, fields) then

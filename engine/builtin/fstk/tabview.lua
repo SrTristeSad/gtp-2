@@ -84,12 +84,7 @@ local function get_formspec(self)
 	local formspec = (prepend or "")
 	formspec = formspec .. ("bgcolor[;neither]container[0,%f]box[0,0;%f,%f;#0000008C]"):format(
 			TABHEADER_H, orig_tsize.width, orig_tsize.height)
-	if self.standalone_navigation then
-		formspec = (prepend or "") .. "bgcolor[;neither]container[0," .. TABHEADER_H .. "]"
-	else
-		formspec = formspec .. self:tab_header(tab_header_size)
-	end
-	formspec = formspec .. content
+	formspec = formspec .. self:tab_header(tab_header_size) .. content
 
 	if self.end_button then
 		formspec = formspec ..
@@ -207,7 +202,6 @@ local function handle_tab_buttons(self,fields)
 	--save tab selection to config file
 	if fields[self.name] then
 		local index = tonumber(fields[self.name])
-		if not index or index % 1 ~= 0 or not self.tablist[index] then return true end
 		switch_to_tab(self, index)
 		return true
 	end

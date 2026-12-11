@@ -96,10 +96,6 @@ local function get_formspec(tabview, name, tabdata)
 	end
 
 	local retval =
-		"style_type[button;border=true;bgcolor=#777777;textcolor=#FFFFFF]" ..
-		"style_type[button:hovered;bgcolor=#969696]" ..
-		"style[btn_mp_login;bgcolor=#777777]" ..
-		"box[0.15,0.15;9.5,6.75;#222222DE]" ..
 		-- Search
 		"field[0.25,0.25;7,0.75;te_search;;" .. core.formspec_escape(tabdata.search_for) .. "]" ..
 		"tooltip[te_search;" .. core.formspec_escape(table.concat({
@@ -121,7 +117,7 @@ local function get_formspec(tabview, name, tabdata)
 		"container_end[]" ..
 
 		"container[9.75,0]" ..
-		"box[0.05,0.15;5.55,6.75;#222222DE]" ..
+		"box[0,0;5.75,7.1;#666666]" ..
 
 		-- TRANSLATORS: Network address
 		"label[0.25,0.35;" .. fgettext("Address") .. "]" ..
@@ -134,7 +130,7 @@ local function get_formspec(tabview, name, tabdata)
 
 		-- Description Background
 		"label[0.25,1.6;" .. fgettext("Server Description") .. "]" ..
-		"box[0.25,1.85;5.25,2.7;#333333]"..
+		"box[0.25,1.85;5.25,2.7;#999999]"..
 
 		-- Name / Password
 		"container[0,4.8]" ..
@@ -150,7 +146,7 @@ local function get_formspec(tabview, name, tabdata)
 		retval = retval .. "button[0.25,6;2.5,0.75;btn_mp_register;" .. fgettext("Register") .. "]"
 	end
 	-- TRANSLATORS: Login to server
-	retval = retval .. "button[3,6;2.5,0.75;btn_mp_login;" .. fgettext("Join server") .. "]"
+	retval = retval .. "button[3,6;2.5,0.75;btn_mp_login;" .. fgettext("Login") .. "]"
 
 	local selected_server = find_selected_server()
 
@@ -258,7 +254,7 @@ local function get_formspec(tabview, name, tabdata)
 		"align=inline,padding=0.25,width=1.5;" ..
 		"color,align=inline,span=1;" ..
 		"text,align=inline,padding=1]" ..
-		"table[0.25,1;9.25,5.0;servers;"
+		"table[0.25,1;9.25,5.8;servers;"
 
 	local servers = get_sorted_servers()
 
@@ -296,7 +292,7 @@ local function get_formspec(tabview, name, tabdata)
 	end
 	retval = retval .. ";" .. selected_row_idx .. "]"
 
-	return retval .. "button[0.25,6.15;3.4,0.65;online_back;" .. fgettext("Back") .. "]"
+	return retval
 end
 
 --------------------------------------------------------------------------------
@@ -500,7 +496,6 @@ local function search_server_list(input, tabdata)
 end
 
 local function main_button_handler(tabview, fields, name, tabdata)
-	if fields.online_back then tabview:set_tab("home"); return true end
 	if fields.te_name then
 		gamedata.playername = fields.te_name
 		core.settings:set("name", fields.te_name)
@@ -597,13 +592,8 @@ local function main_button_handler(tabview, fields, name, tabdata)
 		return true
 	end
 
+	local host_filled = (fields.te_address ~= "") and fields.te_port:match("^%s*[1-9][0-9]*%s*$")
 	local te_port_number = tonumber(fields.te_port)
-	local host_filled = fields.te_address and fields.te_address:find("%S") and te_port_number and
-		te_port_number >= 1 and te_port_number <= 65535 and te_port_number % 1 == 0
-	if (fields.btn_mp_login or fields.btn_mp_register) and not host_filled then
-		gamedata.errormessage = fgettext_ne("Enter a server address and a valid port (1-65535).")
-		return true
-	end
 
 	if (fields.btn_mp_login or fields.key_enter) and host_filled then
 		gamedata.mode       = "join"
@@ -673,7 +663,7 @@ end
 
 return {
 	name = "online",
-	caption = fgettext("Multiplayer"),
+	caption = fgettext("Join Game"),
 	cbf_formspec = get_formspec,
 	cbf_button_handler = main_button_handler,
 	on_change = on_change

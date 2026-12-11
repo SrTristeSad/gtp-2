@@ -1,158 +1,477 @@
 -- Luanti
 -- Copyright (C) 2014 sapier
 -- SPDX-License-Identifier: LGPL-2.1-or-later
--- Standalone game world creation UI.
-local function tr(s) return fgettext(s) end
-local function esc(s) return core.formspec_escape(s or "") end
-local function available_terrains()
-	local installed = core.get_mapgen_names()
-	local result = {}
-	for _, entry in ipairs({
-		{"v7","Natural landscape","Mountains, rivers and varied terrain."},
-		{"flat","Flat world","A level canvas for building."},
-		{"valleys","River valleys","River systems and valleys."},
-		{"carpathian","Mountainous","Large mountain ranges and valleys."},
-		{"v5","Classic landscape","Rolling terrain and varied shapes."},
-		{"v6","Classic biomes","Traditional terrain and biomes."},
-		{"fractal","Fractal landscape","Unusual mathematical landforms."},
-		{"singlenode","Empty world","An empty map for custom generation."},
-	}) do
-		if table.indexof(installed,entry[1]) ~= -1 then result[#result+1] = entry end
+
+local function table_to_flags(ftable)
+	-- Convert e.g. { jungles = true, caves = false } to "jungles,nocaves"
+	local str = {}
+	for flag, is_set in pairs(ftable) do
+		str[#str + 1] = is_set and flag or ("no" .. flag)
 	end
-	return result
+	return table.concat(str, ",")
 end
 
-local function flags_string(flags)
-	local entries = {}
-	for k,v in pairs(flags) do entries[#entries+1] = v and k or ("no" .. k) end
-	table.sort(entries)
-	return table.concat(entries,",")
+-- Same as check_flag but returns a string
+local function strflag(flags, flag)
+	return (flags[flag] == true) and "true" or "false"
 end
 
-local function formspec(d)
-	local f = {
-		"formspec_version[6]size[13,8,false]bgcolor[#222222DD;true]",
-		"style_type[button;border=true;bgcolor=#777777;textcolor=#FFFFFF]",
-		"style_type[button:hovered;bgcolor=#969696]",
-		"label[5.0,0.42;" .. tr("Create new world") .. "]",
-		"box[0.4,1.5;12.2,5.2;#191919E8]",
-		"button[0.4,0.85;4,0.6;world_page_game;" .. tr("Game") .. "]",
-		"button[4.5,0.85;4,0.6;world_page_world;" .. tr("World") .. "]",
-		"button[8.6,0.85;4,0.6;world_page_more;" .. tr("More") .. "]",
-	}
-	local terrain = d.terrains[d.terrain]
-	if d.page == "game" then
-		f[#f+1] = "field[3.2,2.35;6.6,0.8;world_name;" .. tr("World name") .. ";" .. esc(d.name) .. "]"
-		f[#f+1] = "field_close_on_enter[world_name;false]"
-		f[#f+1] = "label[3.2,3.55;" .. tr("Game mode") .. "]"
-		f[#f+1] = "dropdown[3.2,3.85;6.6,0.8;world_mode;" .. tr("Survival") .. "," .. tr("Creative") .. ";" .. d.mode .. ";true]"
-		f[#f+1] = "textarea[3.2,4.95;6.6,1.25;;;" .. (d.mode == 1 and tr("Gather resources and build with damage enabled.") or tr("Build freely without damage.")) .. "]"
-	elseif d.page == "world" then
-		f[#f+1] = "field[3.2,2.35;6.6,0.8;world_seed;" .. tr("Seed (optional)") .. ";" .. esc(d.seed) .. "]"
-		f[#f+1] = "field_close_on_enter[world_seed;false]"
-		local labels = {}
-		for _, t in ipairs(d.terrains) do labels[#labels+1] = tr(t[2]) end
-		if terrain then
-			f[#f+1] = "label[3.2,3.55;" .. tr("Terrain") .. "]"
-			f[#f+1] = "dropdown[3.2,3.85;6.6,0.8;world_terrain;" .. table.concat(labels,",") .. ";" .. d.terrain .. ";true]"
-			f[#f+1] = "textarea[3.2,4.95;6.6,1.25;;;" .. tr(terrain[3]) .. "]"
+local cb_caverns = { "caverns", fgettext("Caverns"),
+	fgettext("Very large caverns deep in the underground") }
+
+local flag_checkboxes = {
+	v5 = {
+		cb_caverns,
+	},
+	v7 = {
+		cb_caverns,
+		{ "ridges", fgettext("Rivers"), fgettext("Sea level rivers") },
+		{ "mountains", fgettext("Mountains") },
+		{ "floatlands", fgettext("Floatlands (experimental)"),
+		fgettext("Floating landmasses in the sky") },
+	},
+	carpathian = {
+		cb_caverns,
+		{ "rivers", fgettext("Rivers"), fgettext("Sea level rivers") },
+	},
+	valleys = {
+		{ "altitude_chill", fgettext("Altitude chill"),
+		fgettext("Reduces heat with altitude") },
+		{ "altitude_dry", fgettext("Altitude dry"),
+		fgettext("Reduces humidity with altitude") },
+		{ "humid_rivers", fgettext("Humid rivers"),
+		fgettext("Increases humidity around rivers") },
+		{ "vary_river_depth", fgettext("Vary river depth"),
+		fgettext("Low humidity and high heat causes shallow or dry rivers") },
+	},
+	flat = {
+		cb_caverns,
+		{ "hills", fgettext("Hills") },
+		{ "lakes", fgettext("Lakes") },
+	},
+	fractal = {
+		{ "terrain", fgettext("Additional terrain"),
+		fgettext("Generate non-fractal terrain: Oceans and underground") },
+	},
+	v6 = {
+		{ "trees", fgettext("Trees and jungle grass") },
+		{ "flat", fgettext("Flat terrain") },
+		{ "mudflow", fgettext("Mud flow"), fgettext("Terrain surface erosion") },
+		{ "temples", fgettext("Desert temples"),
+		fgettext("Different dungeon variant generated in desert biomes (only if dungeons enabled)") },
+		-- Biome settings are in mgv6_biomes below
+	},
+}
+
+local mgv6_biomes = {
+	{
+		fgettext("Temperate, Desert, Jungle, Tundra, Taiga"),
+		{jungles = true, snowbiomes = true}
+	},
+	{
+		fgettext("Temperate, Desert, Jungle"),
+		{jungles = true, snowbiomes = false}
+	},
+	{
+		fgettext("Temperate, Desert"),
+		{jungles = false, snowbiomes = false}
+	},
+}
+
+local function create_world_formspec(dialogdata)
+
+	local current_mg = dialogdata.mg
+	local mapgens = core.get_mapgen_names()
+
+	local flags = dialogdata.flags
+
+	local game = pkgmgr.find_by_gameid(core.settings:get("menu_last_game"))
+	if game == nil then
+		-- should never happen but just pick the first game
+		game = pkgmgr.games[1]
+		core.settings:set("menu_last_game", game.id)
+	end
+
+	local disallowed_mapgen_settings = {}
+	if game ~= nil then
+		local gameconfig = Settings(game.path.."/game.conf")
+
+		current_mg = current_mg or gameconfig:get("default_mapgen") or core.settings:get("mg_name")
+
+		local allowed_mapgens = (gameconfig:get("allowed_mapgens") or ""):split()
+		for key, value in pairs(allowed_mapgens) do
+			allowed_mapgens[key] = value:trim()
 		end
-	elseif terrain and terrain[1] ~= "singlenode" then
-		for i,opt in ipairs({{"caves","Caves"},{"dungeons","Underground structures"},{"decorations","Trees and plants"}}) do
-			f[#f+1] = ("checkbox[3.2,%.2f;world_flag_%s;%s;%s]"):format(2.25+(i-1)*0.85,opt[1],tr(opt[2]),tostring(d.flags[opt[1]] == true))
+
+		local disallowed_mapgens = (gameconfig:get("disallowed_mapgens") or ""):split()
+		for key, value in pairs(disallowed_mapgens) do
+			disallowed_mapgens[key] = value:trim()
 		end
-		if terrain[1] == "flat" then
-			f[#f+1] = "checkbox[3.2,4.8;world_lakes;" .. tr("Lakes") .. ";" .. tostring(d.flat.lakes == true) .. "]"
+
+		if #allowed_mapgens > 0 then
+			for i = #mapgens, 1, -1 do
+				if table.indexof(allowed_mapgens, mapgens[i]) == -1 then
+					table.remove(mapgens, i)
+				end
+			end
 		end
+
+		if #disallowed_mapgens > 0 then
+			for i = #mapgens, 1, -1 do
+				if table.indexof(disallowed_mapgens, mapgens[i]) > 0 then
+					table.remove(mapgens, i)
+				end
+			end
+		end
+
+		local ds = (gameconfig:get("disallowed_mapgen_settings") or ""):split()
+		for _, value in pairs(ds) do
+			disallowed_mapgen_settings[value:trim()] = true
+		end
+	end
+
+	local mglist = ""
+	local selindex
+	do -- build the list of mapgens
+		local i = 1
+		local first_mg
+		for k, v in pairs(mapgens) do
+			if not first_mg then
+				first_mg = v
+			end
+			if current_mg == v then
+				selindex = i
+			end
+			i = i + 1
+			mglist = mglist .. core.formspec_escape(v) .. ","
+		end
+		if not selindex then
+			selindex = 1
+			current_mg = first_mg
+		end
+		mglist = mglist:sub(1, -2)
+	end
+
+	-- The logic of the flag element IDs is as follows:
+	-- "flag_main_foo-bar-baz" controls dialogdata.flags["main"]["foo_bar_baz"]
+	-- see the buttonhandler for the implementation of this
+
+	local mg_main_flags = function(mapgen, y)
+		if mapgen == "singlenode" then
+			return "", y
+		end
+		if disallowed_mapgen_settings["mg_flags"] then
+			return "", y
+		end
+
+		local form = "checkbox[0," .. y .. ";flag_main_caves;" ..
+			fgettext("Caves") .. ";"..strflag(flags.main, "caves").."]"
+		y = y + 0.5
+
+		form = form .. "checkbox[0,"..y..";flag_main_dungeons;" ..
+			fgettext("Dungeons") .. ";"..strflag(flags.main, "dungeons").."]"
+		y = y + 0.5
+
+		-- TRANSLATORS: Map generator decorations (used for structures, trees, plants, and more)
+		local d_name = fgettext("Decorations")
+		local d_tt
+		if mapgen == "v6" then
+			d_tt = fgettext("Structures appearing on the terrain (no effect on trees and jungle grass created by v6)")
+		else
+			d_tt = fgettext("Structures appearing on the terrain, typically trees and plants")
+		end
+		form = form .. "checkbox[0,"..y..";flag_main_decorations;" ..
+			d_name .. ";" ..
+			strflag(flags.main, "decorations").."]" ..
+			"tooltip[flag_mg_decorations;" ..
+			d_tt ..
+			"]"
+		y = y + 0.5
+
+		form = form .. "tooltip[flag_main_caves;" ..
+		fgettext("Network of tunnels and caves")
+		.. "]"
+		return form, y
+	end
+
+	local mg_specific_flags = function(mapgen, y)
+		if not flag_checkboxes[mapgen] then
+			return "", y
+		end
+		if disallowed_mapgen_settings["mg"..mapgen.."_spflags"] then
+			return "", y
+		end
+		local form = ""
+		for _, tab in pairs(flag_checkboxes[mapgen]) do
+			local id = "flag_"..mapgen.."_"..tab[1]:gsub("_", "-")
+			form = form .. ("checkbox[0,%f;%s;%s;%s]"):
+				format(y, id, tab[2], strflag(flags[mapgen], tab[1]))
+
+			if tab[3] then
+				form = form .. "tooltip["..id..";"..tab[3].."]"
+			end
+			y = y + 0.5
+		end
+
+		if mapgen ~= "v6" then
+			-- No special treatment
+			return form, y
+		end
+		-- Special treatment for v6 (add biome widgets)
+
+		-- Biome type (jungles, snowbiomes)
+		local biometype
+		if flags.v6.snowbiomes == true then
+			biometype = 1
+		elseif flags.v6.jungles == true  then
+			biometype = 2
+		else
+			biometype = 3
+		end
+		y = y + 0.3
+
+		form = form .. "label[0,"..(y+0.1)..";" .. fgettext("Biomes") .. "]"
+		y = y + 0.6
+
+		form = form .. "dropdown[0,"..y..";6.3;mgv6_biomes;"
+		for b=1, #mgv6_biomes do
+			form = form .. mgv6_biomes[b][1]
+			if b < #mgv6_biomes then
+				form = form .. ","
+			end
+		end
+		form = form .. ";" .. biometype.. "]"
+
+		-- biomeblend
+		y = y + 0.55
+		form = form .. "checkbox[0,"..y..";flag_v6_biomeblend;" ..
+			-- TRANSLATORS: Smooth transition between biomes
+			fgettext("Biome blending") .. ";"..strflag(flags.v6, "biomeblend").."]" ..
+			"tooltip[flag_v6_biomeblend;" ..
+			fgettext("Smooth transition between biomes") .. "]"
+
+		return form, y
+	end
+
+	local y_start = 0.0
+	local y = y_start
+	local str_flags, str_spflags
+	local label_flags, label_spflags = "", ""
+	y = y + 0.3
+	str_flags, y = mg_main_flags(current_mg, y)
+	if str_flags ~= "" then
+		label_flags = "label[0,"..y_start..";" .. fgettext("Mapgen flags") .. "]"
+		y_start = y + 0.4
 	else
-		f[#f+1] = "label[3.2,2.7;" .. tr("No additional options for this terrain.") .. "]"
+		y_start = 0.0
 	end
-	if d.error then f[#f+1] = "label[0.5,6.95;" .. esc(d.error) .. "]" end
-	f[#f+1] = "button[0.5,7.3;3.9,0.6;world_create_cancel;" .. tr("Back") .. "]"
-	f[#f+1] = "button[4.55,7.3;3.9,0.6;world_create_save;" .. tr("Create only") .. "]"
-	f[#f+1] = "button[8.6,7.3;3.9,0.6;world_create_confirm;" .. tr("Create and play") .. "]"
-	return table.concat(f)
+	y = y_start + 0.3
+	str_spflags = mg_specific_flags(current_mg, y)
+	if str_spflags ~= "" then
+		label_spflags = "label[0,"..y_start..";" .. fgettext("Mapgen-specific flags") .. "]"
+	end
+
+	local retval =
+		"size[12.25,7.4,true]" ..
+
+		-- Left side
+		"container[0,0]"..
+		"field[0.3,0.6;6,0.5;te_world_name;" ..
+		fgettext("World name") ..
+		";" .. core.formspec_escape(dialogdata.worldname) .. "]" ..
+		"set_focus[te_world_name;false]"
+
+	if not disallowed_mapgen_settings["seed"] then
+
+		retval = retval .. "field[0.3,1.7;6,0.5;te_seed;" ..
+				-- TRANSLATORS: Value for randomness
+				fgettext("Seed") ..
+				";".. core.formspec_escape(dialogdata.seed) .. "]"
+
+	end
+
+	retval = retval ..
+		"label[0,2;" .. fgettext("Mapgen") .. "]"..
+		"dropdown[0,2.5;6.3;dd_mapgen;" .. mglist .. ";" .. selindex .. "]"
+
+	-- Warning when making a devtest world
+	if game.id == "devtest" then
+		retval = retval ..
+			"container[0,3.5]" ..
+			"box[0,0;5.8,1.7;#ff8800]" ..
+			"textarea[0.4,0.1;6,1.8;;;"..
+			fgettext("Development Test is meant for developers.") .. "]" ..
+			"button[1,1;4,0.5;world_create_open_cdb;" .. fgettext("Install another game") .. "]" ..
+			"container_end[]"
+	end
+
+	retval = retval ..
+		"container_end[]" ..
+
+		-- Right side
+		"container[6.2,0]"..
+		label_flags .. str_flags ..
+		label_spflags .. str_spflags ..
+		"container_end[]"..
+
+		-- Menu buttons
+		"container[0,6.9]"..
+		"button[3.25,0;3,0.5;world_create_cancel;" .. fgettext("Cancel") .. "]" ..
+		"button[6.25,0;3,0.5;world_create_confirm;" .. fgettext("Create") .. "]" ..
+		"container_end[]"
+
+	return retval
+
 end
 
-local function handle(self, fields)
-	local d = self.data
-	if fields.world_create_cancel then self:delete(); return true end
-	if fields.world_name ~= nil then d.name = fields.world_name end
-	if fields.world_seed ~= nil then d.seed = fields.world_seed end
-	if fields.world_mode then
-		local n = tonumber(fields.world_mode)
-		if n == 1 or n == 2 then d.mode = n end
+local function create_world_buttonhandler(this, fields)
+
+	if fields["world_create_open_cdb"] then
+		local dlg = create_contentdb_dlg("game")
+		dlg:set_parent(this.parent)
+		this:delete()
+		this.parent:hide()
+		dlg:show()
+		return true
 	end
-	if fields.world_terrain then
-		local n = tonumber(fields.world_terrain)
-		if n and d.terrains[n] then d.terrain = n end
+
+	if fields["world_create_confirm"] or
+		fields["key_enter"] then
+
+		if fields["key_enter"] then
+			-- HACK: This timestamp prevents double-triggering when pressing Enter on an input box
+			-- and releasing it on a button[] or textlist[] due to instant formspec updates.
+			this.parent.dlg_create_world_closed_at = core.get_us_time()
+		end
+
+		local worldname = fields["te_world_name"]
+		local game, _ = pkgmgr.find_by_gameid(core.settings:get("menu_last_game"))
+
+		local message
+		if game == nil then
+			message = fgettext_ne("No game selected")
+		end
+
+		if message == nil then
+			-- For unnamed worlds use the generated name 'world<number>',
+			-- where the number increments: it is set to 1 larger than the largest
+			-- generated name number found.
+			if worldname == "" then
+				local worldnum_max = 0
+				for _, world in ipairs(menudata.worldlist:get_list()) do
+					if world.name:match("^world%d+$") then
+						local worldnum = tonumber(world.name:sub(6))
+						worldnum_max = math.max(worldnum_max, worldnum)
+					end
+				end
+				worldname = "world" .. worldnum_max + 1
+			end
+
+			if menudata.worldlist:uid_exists_raw(worldname) then
+				message = fgettext_ne("A world named \"$1\" already exists", worldname)
+			end
+		end
+
+		if message == nil then
+			this.data.seed = fields["te_seed"] or ""
+			this.data.mg = fields["dd_mapgen"]
+
+			-- actual names as used by engine
+			local settings = {
+				fixed_map_seed = this.data.seed,
+				mg_name = this.data.mg,
+				mg_flags = table_to_flags(this.data.flags.main),
+				mgv5_spflags = table_to_flags(this.data.flags.v5),
+				mgv6_spflags = table_to_flags(this.data.flags.v6),
+				mgv7_spflags = table_to_flags(this.data.flags.v7),
+				mgfractal_spflags = table_to_flags(this.data.flags.fractal),
+				mgcarpathian_spflags = table_to_flags(this.data.flags.carpathian),
+				mgvalleys_spflags = table_to_flags(this.data.flags.valleys),
+				mgflat_spflags = table_to_flags(this.data.flags.flat),
+			}
+			message = core.create_world(worldname, game.id, settings)
+		end
+
+		if message == nil then
+			core.settings:set("menu_last_game", game.id)
+			menudata.worldlist:set_filtercriteria(game.id)
+			menudata.worldlist:refresh()
+			core.settings:set("mainmenu_last_selected_world",
+					menudata.worldlist:raw_index_by_uid(worldname))
+		end
+
+		gamedata.errormessage = message
+		this:delete()
+		return true
 	end
-	for _,k in ipairs({"caves","dungeons","decorations"}) do
-		local v = fields["world_flag_" .. k]
-		if v ~= nil then d.flags[k] = v == "true" end
+
+	this.data.worldname = fields["te_world_name"]
+	this.data.seed = fields["te_seed"] or ""
+
+	if fields["games"] then
+		local gameindex = core.get_textlist_index("games")
+		core.settings:set("menu_last_game", pkgmgr.games[gameindex].id)
+		return true
 	end
-	if fields.world_lakes ~= nil then d.flat.lakes = fields.world_lakes == "true" end
-	for _, page in ipairs({"game","world","more"}) do
-		if fields["world_page_"..page] then d.page = page; return true end
-	end
-	if not fields.world_create_confirm and not fields.world_create_save then
-		return fields.world_mode ~= nil or fields.world_terrain ~= nil or fields.world_lakes ~= nil or
-			fields.world_flag_caves ~= nil or fields.world_flag_dungeons ~= nil or fields.world_flag_decorations ~= nil
-	end
-	local name = d.name:trim()
-	local game = pkgmgr.find_by_gameid("minetest") or pkgmgr.find_by_gameid("minetest_game")
-	local terrain = d.terrains[d.terrain]
-	d.error = nil
-	if not game or not terrain then d.error = fgettext_ne("Game files or terrain generator missing."); return true end
-	if name == "" then d.error = fgettext_ne("Enter a world name."); return true end
-	if #name > 64 or name:find("[%c/\\:*?\"<>|]") or name == "." or name == ".." or name:sub(-1) == "." then
-		d.error = fgettext_ne("Use a valid name up to 64 bytes."); return true
-	end
-	if menudata.worldlist:uid_exists_raw(name) then d.error = fgettext_ne("A world with that name already exists."); return true end
-	local settings = {
-		fixed_map_seed = d.seed,
-		mg_name = terrain[1],
-		mg_flags = flags_string(d.flags),
-		mgflat_spflags = flags_string(d.flat),
-	}
-	local msg = core.create_world(name,game.id,settings)
-	if msg then d.error = msg; return true end
-	core.settings:set("menu_last_game",game.id)
-	menudata.worldlist:set_filtercriteria(game.id)
-	menudata.worldlist:refresh()
-	local raw = menudata.worldlist:raw_index_by_uid(name)
-	if raw and raw > 0 then
-		core.settings:set("mainmenu_last_selected_world",raw)
-		local index = filterlist.get_current_index(menudata.worldlist,raw)
-		if index and index > 0 then
-			local world = menudata.worldlist:get_list()[index]
-			if world then core.settings:set("standalone_last_world_path",world.path) end
-			local creative = tostring(d.mode == 2)
-			local damage = tostring(d.mode == 1)
-			menu_worldmt(index,"creative_mode",creative)
-			menu_worldmt(index,"enable_damage",damage)
-			core.settings:set("creative_mode",creative)
-			core.settings:set("enable_damage",damage)
+
+	for k,v in pairs(fields) do
+		local split = string.split(k, "_", nil, 3)
+		if split and split[1] == "flag" then
+			-- We replaced the underscore of flag names with a dash.
+			local flag = string.gsub(split[3], "-", "_")
+			local ftable = this.data.flags[split[2]]
+			assert(ftable)
+			ftable[flag] = v == "true"
+			return true
 		end
 	end
-	core.settings:set_bool("enable_server",false)
-	self.parent.dlg_create_world_closed_at = core.get_us_time()
-	self:delete()
-	if fields.world_create_confirm and raw and raw > 0 then
-		gamedata.mode = "singleplayer"
-		gamedata.selected_world = raw
-		core.start()
+
+	if fields["world_create_cancel"] then
+		this:delete()
+		return true
 	end
-	return true
+
+	if fields["mgv6_biomes"] then
+		local entry = core.formspec_escape(fields["mgv6_biomes"])
+		for b=1, #mgv6_biomes do
+			if entry == mgv6_biomes[b][1] then
+				local ftable = this.data.flags.v6
+				ftable.jungles = mgv6_biomes[b][2].jungles
+				ftable.snowbiomes = mgv6_biomes[b][2].snowbiomes
+				return true
+			end
+		end
+	end
+
+	if fields["dd_mapgen"] then
+		this.data.mg = fields["dd_mapgen"]
+		return true
+	end
+
+	return false
 end
+
 
 function create_create_world_dlg()
-	local d = dialog_create("sp_create_world",formspec,handle,nil)
-	d.data = {
-		name = "", seed = "", mode = 1, terrain = 1, page = "game",
-		terrains = available_terrains(),
-		flags = core.settings:get_flags("mg_flags") or {},
-		flat = core.settings:get_flags("mgflat_spflags") or {},
+	local retval = dialog_create("sp_create_world",
+					create_world_formspec,
+					create_world_buttonhandler,
+					nil)
+	retval.data = {
+		worldname = "",
+		-- settings the world is created with:
+		seed = core.settings:get("fixed_map_seed") or "",
+		flags = {
+			main = core.settings:get_flags("mg_flags"),
+			v5 = core.settings:get_flags("mgv5_spflags"),
+			v6 = core.settings:get_flags("mgv6_spflags"),
+			v7 = core.settings:get_flags("mgv7_spflags"),
+			fractal = core.settings:get_flags("mgfractal_spflags"),
+			carpathian = core.settings:get_flags("mgcarpathian_spflags"),
+			valleys = core.settings:get_flags("mgvalleys_spflags"),
+			flat = core.settings:get_flags("mgflat_spflags"),
+		}
 	}
-	return d
+
+	return retval
 end

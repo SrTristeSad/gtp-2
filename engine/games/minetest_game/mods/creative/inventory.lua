@@ -11,7 +11,7 @@ local function init_creative_cache(items)
 	local i_cache = inventory_cache[items]
 
 	for name, def in pairs(items) do
-		if (def.groups or {}).not_in_creative_inventory ~= 1 and
+		if def.groups.not_in_creative_inventory ~= 1 and
 				def.description and def.description ~= "" then
 			i_cache[name] = def
 		end
@@ -25,7 +25,7 @@ function creative.init_creative_inventory(player)
 	player_inventory[player_name] = {
 		size = 0,
 		filter = "",
-		scroll_row = 0,
+		start_i = 0,
 		old_filter = nil, -- use only for caching in update_creative_inventory
 		old_content = nil
 	}
@@ -154,65 +154,78 @@ function creative.register_tab(name, title, items)
 			local player_name = player:get_player_name()
 			creative.update_creative_inventory(player_name, items)
 			local inv = player_inventory[player_name]
-			inv.scroll_row = sfinv.catalog_scroll_clamp(inv.scroll_row, inv.size)
+			local pagenum = math.floor(inv.start_i / (4*8) + 1)
+			local pagemax = math.max(math.ceil(inv.size / (4*8)), 1)
 			local esc = minetest.formspec_escape
-			local loc = "detached:creative_" .. player_name
-			local catalog =
-				"label[0.65,1.42;" .. esc(title) .. "]" ..
-				"field[3.15,1.1;4.35,0.65;creative_filter;;" .. esc(inv.filter) .. "]" ..
-				"field_enter_after_edit[creative_filter;true]field_close_on_enter[creative_filter;false]" ..
-				"image_button[7.6,1.1;0.65,0.65;creative_search_icon.png;creative_search;]" ..
-				"image_button[8.35,1.1;0.65,0.65;creative_clear_icon.png;creative_clear;]" ..
+			return sfinv.make_formspec(player, context,
+				(inv.size == 0 and ("label[3,2;"..esc(S("No items to show.")).."]") or "") ..
+				"label[5.8,4.15;" .. minetest.colorize("#FFFF00", tostring(pagenum)) .. " / " .. tostring(pagemax) .. "]" ..
+				[[
+					image[4.08,4.2;0.8,0.8;creative_trash_icon.png]
+					listcolors[#00000069;#5A5A5A;#141318;#30434C;#FFF]
+					list[detached:trash;main;4.02,4.1;1,1;]
+					listring[]
+					image_button[5,4.05;0.8,0.8;creative_prev_icon.png;creative_prev;]
+					image_button[7.25,4.05;0.8,0.8;creative_next_icon.png;creative_next;]
+					image_button[2.63,4.05;0.8,0.8;creative_search_icon.png;creative_search;]
+					image_button[3.25,4.05;0.8,0.8;creative_clear_icon.png;creative_clear;]
+				]] ..
 				"tooltip[creative_search;" .. esc(S("Search")) .. "]" ..
 				"tooltip[creative_clear;" .. esc(S("Reset")) .. "]" ..
-				sfinv.catalog_scroll_begin("creative_scroll")
-			if inv.size > 0 then
-				catalog = catalog ..
-					("list[%s;main;0,0;%d,%d;0]"):format(loc,sfinv.catalog_columns,math.ceil(inv.size / sfinv.catalog_columns))
-			else
-				catalog = catalog .. "label[2.5,1.9;" .. esc(S("No items to show.")) .. "]"
-			end
-			catalog = catalog .. sfinv.catalog_scroll_end("creative_scroll",inv.scroll_row,inv.size)
-			-- Preserve all player inventory slots; the catalog itself is nine columns.
-			return sfinv.make_catalog_formspec(player, context,
-				catalog ..
-				"label[0.65,6.8;" .. esc(S("Inventory")) .. "]" ..
-				"list[current_player;main;0.65,7.0;8,3;8]" ..
-				"list[current_player;main;0.65,9.85;8,1;0]" ..
-				"list[detached:trash;main;7.85,9.85;1,1;]" ..
-				"image[7.85,9.85;0.84,0.84;creative_trash_icon.png]" ..
-				"tooltip[7.85,9.85;0.84,0.84;" .. esc(S("Trash")) .. "]" ..
-				"listring[detached:trash;main]listring[current_player;main]" ..
-				"listring[" .. loc .. ";main]" ..
-				creative.formspec_add)
-
+				"tooltip[creative_prev;" .. esc(S("Previous page")) .. "]" ..
+				"tooltip[creative_next;" .. esc(S("Next page")) .. "]" ..
+				"listring[current_player;main]" ..
+				"field_enter_after_edit[creative_filter;true]" ..
+				"field_close_on_enter[creative_filter;false]" ..
+				"field[0.3,4.2;2.8,1.2;creative_filter;;" .. esc(inv.filter) .. "]" ..
+				"listring[detached:creative_" .. player_name .. ";main]" ..
+				"list[detached:creative_" .. player_name .. ";main;0,0;8,4;" .. tostring(inv.start_i) .. "]" ..
+				creative.formspec_add, true)
 		end,
 		on_enter = function(self, player, context)
 			local player_name = player:get_player_name()
 			local inv = player_inventory[player_name]
 			if inv then
-				inv.scroll_row = 0
+				inv.start_i = 0
 			end
 		end,
 		on_player_receive_fields = function(self, player, context, fields)
 			local player_name = player:get_player_name()
 			local inv = player_inventory[player_name]
-			if not inv or not minetest.is_creative_enabled(player_name) then return end
+			assert(inv)
 
-			inv.scroll_row = sfinv.catalog_scroll_read(fields.creative_scroll, inv.scroll_row, inv.size)
 			if fields.creative_clear then
-				inv.scroll_row = 0
+				inv.start_i = 0
 				inv.filter = ""
 				sfinv.set_player_inventory_formspec(player, context)
 			elseif (fields.creative_search or
 					fields.key_enter_field == "creative_filter")
 					and fields.creative_filter then
-				inv.scroll_row = 0
+				inv.start_i = 0
 				inv.filter = fields.creative_filter:sub(1, 128) -- truncate to a sane length
 						:gsub("[%z\1-\8\11-\31\127]", "") -- strip naughty control characters (keeps \t and \n)
 						:lower() -- search is case insensitive
 				sfinv.set_player_inventory_formspec(player, context)
+			elseif not fields.quit then
+				local start_i = inv.start_i or 0
 
+				if fields.creative_prev then
+					start_i = start_i - 4*8
+					if start_i < 0 then
+						start_i = inv.size - (inv.size % (4*8))
+						if inv.size == start_i then
+							start_i = math.max(0, inv.size - (4*8))
+						end
+					end
+				elseif fields.creative_next then
+					start_i = start_i + 4*8
+					if start_i >= inv.size then
+						start_i = 0
+					end
+				end
+
+				inv.start_i = start_i
+				sfinv.set_player_inventory_formspec(player, context)
 			end
 		end
 	})
@@ -238,10 +251,10 @@ minetest.register_on_mods_loaded(function()
 	end
 end)
 
-creative.register_tab("all", S("Catalog"), minetest.registered_items)
-creative.register_tab("nodes", S("Blocks"), registered_nodes)
+creative.register_tab("all", S("All"), minetest.registered_items)
+creative.register_tab("nodes", S("Nodes"), registered_nodes)
 creative.register_tab("tools", S("Tools"), registered_tools)
-creative.register_tab("craftitems", S("Materials"), registered_craftitems)
+creative.register_tab("craftitems", S("Items"), registered_craftitems)
 
 local old_homepage_name = sfinv.get_homepage_name
 function sfinv.get_homepage_name(player)

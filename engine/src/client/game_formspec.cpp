@@ -382,11 +382,7 @@ void GameFormSpec::showPauseMenu()
 	float ypos = simple_singleplayer_mode ? 1.05f : 0.325f;
 	std::ostringstream os;
 
-	os << "formspec_version[2]" << SIZE_TAG
-		<< "bgcolor[#101820A0;true]"
-		<< "box[4.95,0.15;4.35,6.9;#333333]"
-		<< "style_type[button,button_exit;border=false;bgcolor=#777777;textcolor=#FFFFFF]"
-		<< "style[btn_continue;bgcolor=#777777]";
+	os << "formspec_version[2]" << SIZE_TAG;
 
 	if (simple_singleplayer_mode) {
 		os << "style_type[label;halign=center;valign=center]";
@@ -396,7 +392,7 @@ void GameFormSpec::showPauseMenu()
 	os << "container[5.375,0]";
 	os << "button_exit[0," << ypos << ";3.5," << button_height << ";btn_continue;"
 		// TRANSLATORS: Pause menu button, try to keep the translation short
-		<< strgettext("Resume Game") << "]";
+		<< strgettext("Continue") << "]";
 
 	if (!simple_singleplayer_mode) {
 		os << "button[0," << (ypos += button_height + spacing) << ";3.5," << button_height << ";btn_change_password;"
@@ -418,17 +414,17 @@ void GameFormSpec::showPauseMenu()
 
 	os << "button_exit[0," << (ypos += button_height + spacing) << ";3.5," << button_height << ";btn_exit_menu;"
 		// TRANSLATORS: Pause menu button, try to keep the translation short
-		<< strgettext("Return to Main Menu") << "]";
+		<< strgettext("Exit to Menu") << "]";
 
 	os << "button_exit[0," << (ypos += button_height + spacing) << ";3.5," << button_height << ";btn_exit_os;"
 		// TRANSLATORS: Pause menu button, try to keep the translation short (OS = Operating System)
-		<< strgettext("Quit Game") << "]";
+		<< strgettext("Exit to OS") << "]";
 
 	os << "container_end[]";
 	if (!control_text.empty()) {
 		os << "textarea[9.25,0.8;4.625,6.1;;" << control_text << ";]";
 	}
-	os << "textarea[0.375,0.8;4.625,6.075;;" << strgettext("Session") << "\n"
+	os << "textarea[0.375,0.8;4.625,6.075;;" << PROJECT_NAME_C " " VERSION_STRING "\n"
 		<< "\n" <<  strgettext("Game info:") << "\n";
 
 	const std::string &address = m_client->getAddressName();

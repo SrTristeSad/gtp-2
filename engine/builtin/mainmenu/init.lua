@@ -5,9 +5,9 @@
 MAIN_TAB_W = 15.5
 MAIN_TAB_H = 7.1
 TABHEADER_H = 0.85
-GAMEBAR_H = 0
-GAMEBAR_OFFSET_DESKTOP = 0
-GAMEBAR_OFFSET_TOUCH = 0
+GAMEBAR_H = 1.25
+GAMEBAR_OFFSET_DESKTOP = 0.375
+GAMEBAR_OFFSET_TOUCH = 0.15
 
 local menupath = core.get_mainmenu_path()
 local basepath = core.get_builtin_path()
@@ -47,88 +47,8 @@ local tabs = {
 	play_online = dofile(menupath .. DIR_DELIM .. "tab_online.lua")
 }
 
-
--- Standalone landing page. Keep the bundled game's id stable for old saves.
-local function bundled_game()
-	return pkgmgr.find_by_gameid("minetest") or pkgmgr.find_by_gameid("minetest_game")
-end
-
-local function resume_world()
-	local game = bundled_game()
-	if not game then return false end
-	menudata.worldlist:refresh()
-	menudata.worldlist:set_filtercriteria(game.id)
-	local raw = tonumber(core.settings:get("mainmenu_last_selected_world"))
-	local index = raw and filterlist.get_current_index(menudata.worldlist, raw)
-	local saved_path = core.settings:get("standalone_last_world_path")
-	if saved_path and saved_path ~= "" then
-		index = nil
-		for i, world in ipairs(menudata.worldlist:get_list()) do
-			if world.path == saved_path then
-				index = i
-				raw = menudata.worldlist:get_raw_index(i)
-				break
-			end
-		end
-	end
-	if not index or index < 1 or index > menudata.worldlist:size() then return false end
-	menu_worldmt_legacy(index)
-	core.settings:set("menu_last_game", game.id)
-	core.settings:set_bool("enable_server", false)
-	gamedata.mode = "singleplayer"
-	gamedata.selected_world = raw
-	core.start()
-	return true
-end
-
-local home_tab = {
-	name = "home",
-	caption = fgettext("Home"),
-	cbf_formspec = function()
-		return "style_type[button;border=true;bgcolor=#777777;textcolor=#FFFFFF]" ..
-			"style_type[button:hovered;bgcolor=#969696]" ..
-			"style_type[label;font=bold;font_size=+8]" ..
-			"label[5.0,0.65;" .. fgettext("GTP-2") .. "]" ..
-			"style_type[label;font=normal;font_size=+0]" ..
-			"button[4.25,1.65;7,0.8;home_worlds;" .. fgettext("Singleplayer") .. "]" ..
-			"button[4.25,2.65;7,0.8;home_online;" .. fgettext("Multiplayer") .. "]" ..
-			"button[4.25,3.65;7,0.8;home_play;" .. fgettext("Continue playing") .. "]" ..
-			"button[4.25,5.1;3.4,0.8;home_settings;" .. fgettext("Settings") .. "]" ..
-			"button[7.85,5.1;3.4,0.8;home_exit;" .. fgettext("Quit game") .. "]"
-	end,
-	cbf_button_handler = function(self, fields)
-		if fields.home_play then
-			if not resume_world() then self:set_tab("local") end
-			return true
-		elseif fields.home_worlds then self:set_tab("local"); return true
-		elseif fields.home_online then self:set_tab("online"); return true
-		elseif fields.home_new then
-			self:set_tab("local")
-			local dlg = create_create_world_dlg()
-			dlg:set_parent(self); self:hide(); dlg:show(); return true
-		elseif fields.home_settings then
-			local dlg = create_settings_dlg()
-			dlg:set_parent(self); self:hide(); dlg:show(); return true
-		elseif fields.home_exit then
-			local dlg = create_exit_dialog()
-			dlg:set_parent(self); self:hide(); dlg:show(); return true
-		end
-		return false
-	end,
-	on_change = function(event)
-		if event == "ENTER" then
-			local game = bundled_game()
-			if game then mm_game_theme.set_game(game) else mm_game_theme.set_engine(true) end
-			core.set_topleft_text("")
-			mm_game_theme.clear_single("header")
-			mm_game_theme.clear_single("footer")
-		end
-	end,
-}
-
 local function main_event_handler(tabview, event)
 	if event == "MenuQuit" then
-		if tabview.current_tab ~= "home" then tabview:set_tab("home"); return true end
 		local show_dialog = core.settings:get_bool("enable_esc_dialog")
 		if not ui.childlist["mainmenu_quit_confirm"] and show_dialog then
 			tabview:hide()
@@ -173,8 +93,7 @@ local function init_globals()
 			end
 			local game = pkgmgr.find_by_gameid(el_gameid)
 			if (not game or game.id ~= el_gameid)
-					and pkgmgr.find_by_gameid(gameid)
-				and (pkgmgr.find_by_gameid(gameid).aliases or {})[el_gameid] then
+					and pkgmgr.find_by_gameid(gameid).aliases[el_gameid] then
 				return true
 			end
 			return false
@@ -190,16 +109,32 @@ local function init_globals()
 	-- Create main tabview
 	local tv_main = tabview_create("maintab", {x = MAIN_TAB_W, y = MAIN_TAB_H}, {x = 0, y = 0})
 
-	tv_main:set_autosave_tab(false)
-	tv_main.standalone_navigation = true
-	tv_main:add(home_tab)
+	tv_main:set_autosave_tab(true)
 	tv_main:add(tabs.local_game)
 	tv_main:add(tabs.play_online)
+	tv_main:add(tabs.content)
+	tv_main:add(tabs.about)
 
 	tv_main:set_global_event_handler(main_event_handler)
 	tv_main:set_fixed_size(false)
 
+	local last_tab = core.settings:get("maintab_LAST")
+	if last_tab and tv_main.current_tab ~= last_tab then
+		tv_main:set_tab(last_tab)
+	end
 
+	tv_main:set_end_button({
+		icon = defaulttexturedir .. "settings_btn.png",
+		label = fgettext("Settings"),
+		name = "open_settings",
+		on_click = function(tabview)
+			local dlg = create_settings_dlg()
+			dlg:set_parent(tabview)
+			tabview:hide()
+			dlg:show()
+			return true
+		end,
+	})
 
 	ui.set_default("maintab")
 	tv_main:show()
@@ -208,24 +143,10 @@ local function init_globals()
 	-- synchronous, chain parents to only show one at a time
 	local parent = tv_main
 	parent = migrate_keybindings(parent)
-
-	-- Migrate the old I/E bindings once, including portable builds that
-	-- temporarily use the upstream executable. Preserve custom mappings.
-	if not core.settings:get_bool("standalone_controls_v1", false) then
-		local inv = core.settings:get("keymap_inventory")
-		local aux = core.settings:get("keymap_aux1")
-		if inv == "SYSTEM_SCANCODE_12|GAMEPAD_BUTTON_3" or inv == "SYSTEM_SCANCODE_12" then
-			if aux == "SYSTEM_SCANCODE_8|GAMEPAD_BUTTON_2" or aux == "SYSTEM_SCANCODE_8" then
-				core.settings:set("keymap_aux1", aux:gsub("SYSTEM_SCANCODE_8", "SYSTEM_SCANCODE_224"))
-			end
-			core.settings:set("keymap_inventory", inv:gsub("SYSTEM_SCANCODE_12", "SYSTEM_SCANCODE_8"))
-		end
-		core.settings:set_bool("standalone_controls_v1", true)
-	end
-
+	check_reinstall_mtg(parent)
 
 	-- asynchronous, will only be shown if we're still on "maintab"
-
+	check_new_version()
 end
 
 assert(os.execute == nil)

@@ -170,7 +170,7 @@ void Hud::drawItem(const ItemStack &item, const core::rect<s32>& rect,
 					core::rect<s32>(core::position2d<s32>(0,0), imgsize),
 					NULL, hbar_colors, true);
 		} else {
-			video::SColor c_outside(255, 99, 183, 141);
+			video::SColor c_outside(255,255,0,0);
 			//video::SColor c_outside(255,0,0,0);
 			//video::SColor c_inside(255,192,192,192);
 			s32 x1 = rect.UpperLeftCorner.X;
@@ -223,15 +223,9 @@ void Hud::drawItem(const ItemStack &item, const core::rect<s32>& rect,
 		}
 	}
 
-	video::SColor bgcolor2 = selected ? video::SColor(235, 54, 80, 91) :
-			video::SColor(220, 31, 44, 58);
-	if (!use_hotbar_image) {
+	video::SColor bgcolor2(128, 0, 0, 0);
+	if (!use_hotbar_image)
 		driver->draw2DRectangle(bgcolor2, rect, NULL);
-		const s32 edge = std::max<s32>(1, m_padding / 3);
-		driver->draw2DRectangle(video::SColor(230, 80, 103, 123),
-				core::rect<s32>(rect.UpperLeftCorner.X, rect.UpperLeftCorner.Y,
-					rect.LowerRightCorner.X, rect.UpperLeftCorner.Y + edge), NULL);
-	}
 	drawItemStack(driver, g_fontengine->getFont(), item, rect, NULL,
 		client, selected ? IT_ROT_SELECTED : IT_ROT_NONE);
 }
@@ -269,12 +263,6 @@ void Hud::drawItems(v2s32 screen_pos, v2s32 screen_offset, s32 itemcount, v2f al
 		use_hotbar_selected_image = !hotbar_selected_image.empty();
 	}
 
-	// Keep server-provided artwork; bundled game uses native slots.
-	if (is_hotbar && !use_hotbar_image) {
-		const s32 pad = std::max<s32>(1, m_padding / 2);
-		driver->draw2DRectangle(video::SColor(190, 17, 25, 35),
-				core::rect<s32>(pos.X - pad, pos.Y - pad, pos.X + width + pad, pos.Y + height + pad), NULL);
-	}
 	// draw customized item background
 	if (use_hotbar_image) {
 		core::rect<s32> imgrect2(-m_padding/2, -m_padding/2,
@@ -820,8 +808,6 @@ void Hud::drawHotbar(const v2s32 &pos, const v2f &offset, u16 dir, const v2f &al
 	s32 width = hotbar_itemcount * (m_hotbar_imagesize + m_padding * 2);
 
 	const v2u32 &window_size = RenderingEngine::getWindowSize();
-	if (window_size.X == 0)
-		return;
 	if ((float) width / (float) window_size.X <=
 			g_settings->getFloat("hud_hotbar_max_width")) {
 		drawItems(pos, screen_offset, hotbar_itemcount, align, 0,
