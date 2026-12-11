@@ -1,0 +1,16 @@
+name: Bolhas terrain checks
+on:
+  push:
+    paths:
+      - 'engine/games/bolhas_de_mundo/mods/bolhas/**'
+      - 'tests/bolhas_terrain.lua'
+      - '.github/workflows/bolhas-checks.yml'
+  workflow_dispatch:
+jobs:
+  rules:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y lua5.1
+      - run: find engine/games/bolhas_de_mundo/mods/bolhas -name '*.lua' -exec luac5.1 -p {} \;
+      - run: lua5.1 tests/bolhas_terrain.lua engine/games/bolhas_de_mundo/mods/bolhas/terrain.lua

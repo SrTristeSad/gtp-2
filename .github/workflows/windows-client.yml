@@ -5,6 +5,7 @@ on:
       - 'engine/src/**'
       - 'engine/builtin/**'
       - 'engine/games/minetest_game/**'
+      - 'engine/games/bolhas_de_mundo/**'
       - 'engine/CMakeLists.txt'
       - '.github/workflows/windows-client.yml'
   workflow_dispatch:
@@ -40,7 +41,7 @@ jobs:
           test -n "$exe"
           root="$(dirname "$(dirname "$exe")")"
           mkdir -p "$root/games"
-          cp -a games/minetest_game "$root/games/"
+          cp -a games/minetest_game games/bolhas_de_mundo "$root/games/"
           cp -a LICENSE.txt COPYING.LESSER "$root/"
           printf '@echo off\r\ncd /d "%%~dp0"\r\nstart "" "bin\\luanti.exe"\r\n' > "$root/JOGAR.bat"
           (cd "$root" && zip -qr "$GITHUB_WORKSPACE/dist/gtp-2-windows-x64.zip" .)

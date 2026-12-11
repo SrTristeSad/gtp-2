@@ -1,0 +1,15 @@
+local t=dofile(arg[1])
+local seed=t.seed("sample")
+assert(t.inside(-32,31) and not t.inside(32,0))
+assert(t.node(t.column(seed,0,0),1)=="bolhas:soul_crystal")
+assert(t.node(t.column(seed,-4,3),1)=="bolhas:twigs")
+assert(t.node(t.column(seed,-2,3),1)=="bolhas:stones")
+assert(t.node(t.column(seed,0,3),1)=="bolhas:leaf_pile")
+assert(t.node(t.column(seed,2,3),1)=="bolhas:fallen_wood")
+assert(t.node(t.column(seed,-15,10),-1)=="default:water_source")
+assert(t.node(t.column(seed,3,0),1)=="air")
+assert(t.node(t.column(seed,32,0),0)=="air")
+local count=0
+for x=-32,31 do for z=-32,31 do assert(t.column(seed,x,z));count=count+1 end end
+assert(count==4096)
+print("Island geometry tests passed")
