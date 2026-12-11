@@ -5,9 +5,9 @@
 MAIN_TAB_W = 15.5
 MAIN_TAB_H = 7.1
 TABHEADER_H = 0.85
-GAMEBAR_H = 1.25
-GAMEBAR_OFFSET_DESKTOP = 0.375
-GAMEBAR_OFFSET_TOUCH = 0.15
+GAMEBAR_H = 0
+GAMEBAR_OFFSET_DESKTOP = 0
+GAMEBAR_OFFSET_TOUCH = 0
 
 local menupath = core.get_mainmenu_path()
 local basepath = core.get_builtin_path()
@@ -109,19 +109,13 @@ local function init_globals()
 	-- Create main tabview
 	local tv_main = tabview_create("maintab", {x = MAIN_TAB_W, y = MAIN_TAB_H}, {x = 0, y = 0})
 
-	tv_main:set_autosave_tab(true)
+	tv_main:set_autosave_tab(false)
 	tv_main:add(tabs.local_game)
 	tv_main:add(tabs.play_online)
-	tv_main:add(tabs.content)
-	tv_main:add(tabs.about)
 
 	tv_main:set_global_event_handler(main_event_handler)
 	tv_main:set_fixed_size(false)
 
-	local last_tab = core.settings:get("maintab_LAST")
-	if last_tab and tv_main.current_tab ~= last_tab then
-		tv_main:set_tab(last_tab)
-	end
 
 	tv_main:set_end_button({
 		icon = defaulttexturedir .. "settings_btn.png",
@@ -143,10 +137,10 @@ local function init_globals()
 	-- synchronous, chain parents to only show one at a time
 	local parent = tv_main
 	parent = migrate_keybindings(parent)
-	check_reinstall_mtg(parent)
+
 
 	-- asynchronous, will only be shown if we're still on "maintab"
-	check_new_version()
+
 end
 
 assert(os.execute == nil)
