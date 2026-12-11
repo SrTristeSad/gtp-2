@@ -14,19 +14,21 @@ sfinv.register_page("sfinv:crafting", {
 			for _, texture in ipairs(props.textures or {}) do
 				textures[#textures + 1] = esc(texture)
 			end
-			model = "model[0.15,0.85;2.45,3.4;player_preview;" ..
+			model = "model[0.95,1.85;3.0,4.5;player_preview;" ..
 				esc(props.mesh) .. ";" .. table.concat(textures, ",") ..
 				";0,160;false;true;0,0;0]"
 		end
-		return sfinv.make_formspec(player, context,
-			"box[0,0.1;8,4.65;#333333]" ..
-			"label[0.2,0.42;" .. esc(S("Character")) .. "]" ..
+		return sfinv.make_catalog_formspec(player, context,
+			"box[0.65,1.2;8.65,5.35;#B1B1B1]" ..
+			"label[0.95,1.55;" .. esc(S("Character")) .. "]" ..
 			model ..
-			"label[2.85,0.42;" .. esc(S("Crafting")) .. "]" ..
-			"list[current_player;craft;2.85,1.0;3,3;]" ..
-			"list[current_player;craftpreview;6.85,2.0;1,1;]" ..
-			"image[5.85,2.0;1,1;sfinv_crafting_arrow.png]" ..
-			"label[0,4.9;" .. esc(S("Inventory / Hotbar")) .. "]" ..
-			"listring[current_player;main]listring[current_player;craft]", true)
+			"label[4.2,1.55;" .. esc(S("Crafting")) .. "]" ..
+			"list[current_player;craft;4.2,2.0;3,3;]" ..
+			"list[current_player;craftpreview;8.0,2.9;1,1;]" ..
+			"image[7.0,2.9;0.84,0.84;sfinv_crafting_arrow.png]" ..
+			"label[0.65,6.8;" .. esc(S("Inventory / Hotbar")) .. "]" ..
+			"list[current_player;main;0.65,7.0;8,3;8]" ..
+			"list[current_player;main;0.65,9.85;8,1;0]" ..
+			"listring[current_player;main]listring[current_player;craft]")
 	end,
 })

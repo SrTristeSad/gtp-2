@@ -101,15 +101,77 @@ function sfinv.catalog_style()
 end
 
 function sfinv.catalog_scroll_begin(name)
-	return "scroll_container[0.65,1.25;8.1,4.5;" .. name .. ";vertical;0.9]"
+	return "scroll_container[0.65,2.05;8.1,4.5;" .. name .. ";vertical;0.9]"
 end
 
 function sfinv.catalog_scroll_end(name, row, count)
 	local max = sfinv.catalog_scroll_max(count)
 	return "scroll_container_end[]" ..
 		("scrollbaroptions[min=0;max=%d;smallstep=1;largestep=5;thumbsize=5;arrows=hide]"):format(max) ..
-		("scrollbar[8.85,1.25;0.45,4.5;vertical;%s;%d]"):format(name,sfinv.catalog_scroll_clamp(row,count)) ..
+		("scrollbar[8.85,2.05;0.45,4.5;vertical;%s;%d]"):format(name,sfinv.catalog_scroll_clamp(row,count)) ..
 		"scrollbaroptions[min=0;max=1000;smallstep=10;largestep=100;thumbsize=1;arrows=default]"
+end
+
+
+-- The core inventory screens use the same real-coordinate canvas and icon row.
+-- Icons are registered game items, not external artwork.
+local catalog_nav_order = {
+	"creative:all", "creative:nodes", "creative:tools", "creative:craftitems",
+	"mtg_craftguide:craftguide", "sfinv:crafting", "avatar:appearance", "avatar:equipment",
+}
+local catalog_icons = {
+	["creative:all"] = "default:dirt_with_grass",
+	["creative:nodes"] = "default:stone",
+	["creative:tools"] = "default:pick_steel",
+	["creative:craftitems"] = "default:steel_ingot",
+	["mtg_craftguide:craftguide"] = "default:book",
+	["sfinv:crafting"] = "default:chest",
+	["avatar:equipment"] = "avatar:jacket",
+}
+
+function sfinv.catalog_nav(context)
+	local visible, ordered, used = {}, {}, {}
+	for i, id in ipairs(context.nav or {}) do visible[id] = i end
+	for _, id in ipairs(catalog_nav_order) do
+		if visible[id] then ordered[#ordered+1] = id; used[id] = true end
+	end
+	for _, id in ipairs(context.nav or {}) do
+		if not used[id] then ordered[#ordered+1] = id end
+	end
+	local f = {"box[0.35,0.12;9.3,0.88;#A8A8A8]"}
+	local pitch = math.min(1.12, 9.0 / math.max(1, #ordered))
+	local width = math.min(0.88, pitch - 0.06)
+	for i, id in ipairs(ordered) do
+		local index = visible[id]
+		local field = "sfinv_icon_" .. index
+		local x = 0.5 + (i-1)*pitch
+		local active = id == context.page
+		local title = (context.nav_titles or {})[index] or id
+		f[#f+1] = ("style[%s;bgcolor=%s;border=true;padding=2]"):format(field,active and "#E8E8E8" or "#929292")
+		if active then
+			f[#f+1] = ("box[%.3f,0.92;%.3f,0.06;#484848]"):format(x,width)
+		end
+		if id == "avatar:appearance" then
+			f[#f+1] = ("image_button[%.3f,0.18;%.3f,0.72;player.png;%s;]"):format(x,width,field)
+		elseif catalog_icons[id] then
+			f[#f+1] = ("item_image_button[%.3f,0.18;%.3f,0.72;%s;%s;]"):format(x,width,catalog_icons[id],field)
+		else
+			f[#f+1] = ("button[%.3f,0.18;%.3f,0.72;%s;+]"):format(x,width,field)
+		end
+		f[#f+1] = "tooltip[" .. field .. ";" .. title .. "]"
+	end
+	return table.concat(f)
+end
+
+function sfinv.catalog_nav_target(context, fields)
+	for i, id in ipairs(context.nav or {}) do
+		if fields["sfinv_icon_" .. i] then return id end
+	end
+end
+
+function sfinv.make_catalog_formspec(player, context, content)
+	return "formspec_version[6]size[10,10.8]anchor[0.5,0.5]position[0.5,0.5]" ..
+		sfinv.catalog_style() .. sfinv.catalog_nav(context) .. content
 end
 
 function sfinv.get_homepage_name(player)
@@ -224,7 +286,14 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		return false
 	end
 
-	-- Was a tab selected?
+	-- Icon navigation uses the same visibility-checked page selector.
+	local icon_target = sfinv.catalog_nav_target(context, fields)
+	if icon_target then
+		sfinv.set_page(player, icon_target)
+		return true
+	end
+
+	-- Was a legacy text tab selected?
 	if fields.sfinv_nav_tabs and context.nav then
 		local tid = tonumber(fields.sfinv_nav_tabs)
 		if tid and tid > 0 then

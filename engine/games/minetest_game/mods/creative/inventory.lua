@@ -157,12 +157,12 @@ function creative.register_tab(name, title, items)
 			inv.scroll_row = sfinv.catalog_scroll_clamp(inv.scroll_row, inv.size)
 			local esc = minetest.formspec_escape
 			local loc = "detached:creative_" .. player_name
-			local catalog = sfinv.catalog_style() ..
-				"label[0.65,0.62;" .. esc(title) .. "]" ..
-				"field[3.15,0.3;4.35,0.65;creative_filter;;" .. esc(inv.filter) .. "]" ..
+			local catalog =
+				"label[0.65,1.42;" .. esc(title) .. "]" ..
+				"field[3.15,1.1;4.35,0.65;creative_filter;;" .. esc(inv.filter) .. "]" ..
 				"field_enter_after_edit[creative_filter;true]field_close_on_enter[creative_filter;false]" ..
-				"image_button[7.6,0.3;0.65,0.65;creative_search_icon.png;creative_search;]" ..
-				"image_button[8.35,0.3;0.65,0.65;creative_clear_icon.png;creative_clear;]" ..
+				"image_button[7.6,1.1;0.65,0.65;creative_search_icon.png;creative_search;]" ..
+				"image_button[8.35,1.1;0.65,0.65;creative_clear_icon.png;creative_clear;]" ..
 				"tooltip[creative_search;" .. esc(S("Search")) .. "]" ..
 				"tooltip[creative_clear;" .. esc(S("Reset")) .. "]" ..
 				sfinv.catalog_scroll_begin("creative_scroll")
@@ -173,17 +173,18 @@ function creative.register_tab(name, title, items)
 				catalog = catalog .. "label[2.5,1.9;" .. esc(S("No items to show.")) .. "]"
 			end
 			catalog = catalog .. sfinv.catalog_scroll_end("creative_scroll",inv.scroll_row,inv.size)
-			-- Keep the existing eight-slot hotbar; the backpack stays on the Inventory tab.
-			return sfinv.make_formspec(player, context,
+			-- Preserve all player inventory slots; the catalog itself is nine columns.
+			return sfinv.make_catalog_formspec(player, context,
 				catalog ..
-				"label[0.65,6.0;" .. esc(S("Hotbar")) .. "]" ..
-				"list[current_player;main;0.65,6.3;8,1;0]" ..
-				"list[detached:trash;main;7.85,6.3;1,1;]" ..
-				"image[7.85,6.3;0.84,0.84;creative_trash_icon.png]" ..
-				"tooltip[7.85,6.3;0.84,0.84;" .. esc(S("Trash")) .. "]" ..
+				"label[0.65,6.8;" .. esc(S("Inventory")) .. "]" ..
+				"list[current_player;main;0.65,7.0;8,3;8]" ..
+				"list[current_player;main;0.65,9.85;8,1;0]" ..
+				"list[detached:trash;main;7.85,9.85;1,1;]" ..
+				"image[7.85,9.85;0.84,0.84;creative_trash_icon.png]" ..
+				"tooltip[7.85,9.85;0.84,0.84;" .. esc(S("Trash")) .. "]" ..
 				"listring[detached:trash;main]listring[current_player;main]" ..
 				"listring[" .. loc .. ";main]" ..
-				creative.formspec_add, false, "formspec_version[6]size[10,7.4]")
+				creative.formspec_add)
 
 		end,
 		on_enter = function(self, player, context)

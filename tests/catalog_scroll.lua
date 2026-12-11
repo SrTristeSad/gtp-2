@@ -19,3 +19,13 @@ assert(bar:find("max=7;smallstep=1",1,true))
 assert(bar:find("arrows=hide",1,true))
 assert(sfinv.catalog_scroll_begin("test"):find(";test;vertical;0.9]",1,true))
 print("Classic catalog scroll tests passed")
+
+local ctx={page="creative:all",nav={"sfinv:crafting","creative:all","creative:tools"},
+	nav_titles={"Inventory","Catalog","Tools"}}
+local nav=sfinv.catalog_nav(ctx)
+assert(nav:find("default:dirt_with_grass;sfinv_icon_2;",1,true))
+assert(nav:find("default:pick_steel;sfinv_icon_3;",1,true))
+assert(sfinv.catalog_nav_target(ctx,{sfinv_icon_3="true"})=="creative:tools")
+assert(not sfinv.catalog_nav_target(ctx,{sfinv_icon_99="true"}))
+assert(sfinv.make_catalog_formspec(nil,ctx,""):find("size[10,10.8]",1,true))
+print("Catalog navigation tests passed")

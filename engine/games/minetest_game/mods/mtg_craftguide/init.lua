@@ -268,11 +268,10 @@ local function get_formspec(player)
 	local data = player_data[player:get_player_name()]
 	data.scroll_row = sfinv.catalog_scroll_clamp(data.scroll_row, #data.items)
 	local fs = {
-		sfinv.catalog_style(),
-		"label[0.65,0.62;" .. esc(S("Recipes")) .. "]",
-		"field[3.15,0.3;4.35,0.65;filter;;" .. esc(data.filter) .. "]",
-		"image_button[7.6,0.3;0.65,0.65;craftguide_search_icon.png;search;]",
-		"image_button[8.35,0.3;0.65,0.65;craftguide_clear_icon.png;clear;]",
+		"label[0.65,1.42;" .. esc(S("Recipes")) .. "]",
+		"field[3.15,1.1;4.35,0.65;filter;;" .. esc(data.filter) .. "]",
+		"image_button[7.6,1.1;0.65,0.65;craftguide_search_icon.png;search;]",
+		"image_button[8.35,1.1;0.65,0.65;craftguide_clear_icon.png;clear;]",
 		"tooltip[search;" .. esc(S("Search")) .. "]",
 		"tooltip[clear;" .. esc(S("Reset")) .. "]",
 		"field_enter_after_edit[filter;true]field_close_on_enter[filter;false]",
@@ -287,7 +286,7 @@ local function get_formspec(player)
 		end
 	end
 	fs[#fs+1] = sfinv.catalog_scroll_end("recipe_scroll",data.scroll_row,#data.items)
-	fs[#fs+1] = "box[0.65,6.0;8.65,3.55;#B1B1B1]container[1.0,6.2]"
+	fs[#fs+1] = "box[0.65,6.8;8.65,3.65;#B1B1B1]container[1.0,7.05]"
 
 	if data.recipes then
 		recipe_fs(fs,data)
@@ -412,7 +411,7 @@ end)
 sfinv.register_page("mtg_craftguide:craftguide", {
 	title = esc(S("Recipes")),
 	get = function(self, player, context)
-		return sfinv.make_formspec(player, context, get_formspec(player), false, "formspec_version[6]size[10,9.8]")
+		return sfinv.make_catalog_formspec(player, context, get_formspec(player))
 	end,
 	on_player_receive_fields = function(self, player, context, fields)
 		if on_receive_fields(player, fields) then
