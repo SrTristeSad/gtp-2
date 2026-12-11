@@ -34,8 +34,9 @@ minetest.register_on_joinplayer(function(player)
 	player:set_formspec_prepend(formspec)
 
 	-- Set hotbar textures
-	player:hud_set_hotbar_image("gui_hotbar.png")
-	player:hud_set_hotbar_selected_image("gui_hotbar_selected.png")
+	-- Empty texture names activate the native client hotbar renderer.
+	player:hud_set_hotbar_image("")
+	player:hud_set_hotbar_selected_image("")
 end)
 
 function default.get_hotbar_bg(x,y)

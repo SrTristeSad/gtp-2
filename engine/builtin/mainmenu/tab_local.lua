@@ -177,6 +177,12 @@ local function main_button_handler(this, fields, name, tabdata)
 	end
 
 	if menu_handle_key_up_down(fields,"sp_worlds","mainmenu_last_selected_world") then
+		local raw = tonumber(core.settings:get("mainmenu_last_selected_world"))
+		local world = raw and menudata.worldlist:get_raw_element(raw)
+		if world then
+			core.settings:set("standalone_last_world_path",world.path)
+			menu_worldmt_legacy(filterlist.get_current_index(menudata.worldlist,raw))
+		end
 		return true
 	end
 
