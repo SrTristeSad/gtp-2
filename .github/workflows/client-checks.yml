@@ -14,4 +14,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y lua5.1
-      - run: find engine/builtin/mainmenu engine/builtin/fstk engine/games/minetest_game/mods/sfinv engine/games/minetest_game/mods/creative -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
+      - run: find engine/builtin/mainmenu engine/builtin/fstk engine/builtin/common/settings engine/games/minetest_game/mods/default engine/games/minetest_game/mods/sfinv engine/games/minetest_game/mods/creative -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
