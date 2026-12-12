@@ -28,6 +28,11 @@ detail("bench","wood",{-0.46,-0.5,-0.2,0.46,0.24,0.2},true)
 detail("fence","wood",{-0.5,-0.5,-0.1,0.5,0.45,0.1},true)
 detail("trunk","wood",{-0.13,-0.5,-0.13,0.13,0.5,0.13},true)
 detail("tuft","grass",{-0.4,-0.5,-0.4,0.4,-0.1,0.4},false)
+detail("house_roof","roof",{-4.7,-0.5,-3.7,4.7,1.65,3.7},false)
+detail("door","wood",{-0.43,-0.5,-0.08,0.43,1.44,0.08},false)
+detail("window_frame","wood",{-0.5,-0.5,-0.08,0.5,0.5,0.08},false)
+detail("table","wood",{-0.47,-0.5,-0.35,0.47,0.32,0.35},true)
+detail("lamp","road",{-0.11,-0.5,-0.11,0.11,2.8,0.11},true)
 local function put(x,y,z,n) M.set_node({x=x,y=y,z=z},{name="scenery:"..n}) end
 local function house(x,z)
  for a=0,8 do for b=0,6 do
@@ -37,8 +42,13 @@ local function house(x,z)
  if not (b==0 and a==4 and y<3) then
  put(x+a,y,z+b,(y==2 and (a==2 or a==6) and (b==0 or b==6)) and "glass" or "plaster")
  end end end
- if a==4 then put(x+a,4,z+b,"gable") else put(x+a,4,z+b,"roof") end
  end end
+ put(x+4,4,z+3,"house_roof")
+ put(x+4,1,z,"door")
+ for _,a in ipairs({2,6}) do
+  put(x+a,2,z-1,"window_frame")
+ end
+ put(x+2,1,z+3,"table")
 end
 local function build()
  for x=-22,22 do for z=-22,22 do
@@ -49,6 +59,7 @@ local function build()
  for x=7,15 do if x~=11 then put(x,1,-14,"fence") end end
  for x=-15,-7 do if x~=-11 then put(x,1,3,"fence") end end
  put(6,1,-3,"bench"); put(-6,1,14,"bench")
+ for z=-18,18,9 do put(5,1,z,"lamp") end
  local rng=PcgRandom(291)
  for i=1,165 do
  local x,z=rng:next(-21,21),rng:next(-21,21)
