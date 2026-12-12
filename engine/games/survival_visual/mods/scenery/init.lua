@@ -1,6 +1,7 @@
 local M = minetest
+local storage = assert(M.get_mod_storage(), "scenery storage unavailable during mod load")
 local function node(name, color, extra)
- local def={description=name,tiles={"scenery_"..name..".tga"},groups={cracky=1},paramtype="light"}
+ local def={description=name,tiles={"scenery_"..name..".png"},groups={cracky=1},paramtype="light"}
  for k,v in pairs(extra or {}) do def[k]=v end
  M.register_node("scenery:"..name,def)
 end
@@ -21,7 +22,7 @@ model("rock","#90928b",{-0.43,-0.5,-0.43,0.43,0.15,0.43})
 model("roof","#934f43",{-0.5,-0.5,-0.5,0.5,0.1,0.5})
 model("bush","#64854a",{-0.4,-0.5,-0.4,0.4,0.1,0.4})
 local function detail(name, material, box, walkable)
- node(name,"",{tiles={"scenery_"..material..".tga"},drawtype="mesh",mesh="scenery_"..name..".obj",walkable=walkable,collision_box={type="fixed",fixed=box},selection_box={type="fixed",fixed=box}})
+ node(name,"",{tiles={"scenery_"..material..".png"},drawtype="mesh",mesh="scenery_"..name..".obj",walkable=walkable,collision_box={type="fixed",fixed=box},selection_box={type="fixed",fixed=box}})
 end
 detail("gable","roof",{-0.5,-0.5,-0.5,0.5,0.15,0.5},true)
 detail("bench","wood",{-0.46,-0.5,-0.2,0.46,0.24,0.2},true)
@@ -69,20 +70,20 @@ local function build()
  else put(x,1,z,i%4==0 and "rock" or i%3==0 and "bush" or "tuft") end
  end
  end end
- M.get_mod_storage():set_string("built","yes")
+ storage:set_string("built","yes")
  for _,p in ipairs(M.get_connected_players()) do p:set_pos({x=0,y=2,z=0}); p:set_physics_override({gravity=1}) end
 end
 M.register_on_joinplayer(function(p)
- p:set_properties({visual="mesh",mesh="scenery_survivor.obj",textures={"scenery_survivor.tga"},visual_size={x=1,y=1,z=1}})
+ p:set_properties({visual="mesh",mesh="scenery_survivor.obj",textures={"scenery_survivor.png"},visual_size={x=1,y=1,z=1}})
  p:set_camera({mode="third"})
  p:set_fov(48,false,0)
  p:hud_set_flags({hotbar=false,healthbar=false,crosshair=false,wielditem=false,breathbar=false})
  p:override_day_night_ratio(0.85)
  p:set_look_horizontal(math.rad(45))
  p:set_look_vertical(math.rad(45))
- if M.get_mod_storage():get_string("built")~="yes" then
+ if storage:get_string("built")~="yes" then
  p:set_physics_override({gravity=0})
- M.emerge_area({x=-24,y=-3,z=-24},{x=24,y=8,z=24},function(_,_,remaining) if remaining==0 and M.get_mod_storage():get_string("built")~="yes" then build() end end)
+ M.emerge_area({x=-24,y=-3,z=-24},{x=24,y=8,z=24},function(_,_,remaining) if remaining==0 and storage:get_string("built")~="yes" then build() end end)
  end
  p:set_pos({x=0,y=2,z=0})
 end)
