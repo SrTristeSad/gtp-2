@@ -20,6 +20,14 @@ model("tree","#527b43",{-0.22,-0.5,-0.22,0.22,1.8,0.22})
 model("rock","#90928b",{-0.43,-0.5,-0.43,0.43,0.15,0.43})
 model("roof","#934f43",{-0.5,-0.5,-0.5,0.5,0.1,0.5})
 model("bush","#64854a",{-0.4,-0.5,-0.4,0.4,0.1,0.4})
+local function detail(name, material, box, walkable)
+ node(name,"",{tiles={"scenery_"..material..".tga"},drawtype="mesh",mesh="scenery_"..name..".obj",walkable=walkable,collision_box={type="fixed",fixed=box},selection_box={type="fixed",fixed=box}})
+end
+detail("gable","roof",{-0.5,-0.5,-0.5,0.5,0.15,0.5},true)
+detail("bench","wood",{-0.46,-0.5,-0.2,0.46,0.24,0.2},true)
+detail("fence","wood",{-0.5,-0.5,-0.1,0.5,0.45,0.1},true)
+detail("trunk","wood",{-0.13,-0.5,-0.13,0.13,0.5,0.13},true)
+detail("tuft","grass",{-0.4,-0.5,-0.4,0.4,-0.1,0.4},false)
 local function put(x,y,z,n) M.set_node({x=x,y=y,z=z},{name="scenery:"..n}) end
 local function house(x,z)
  for a=0,8 do for b=0,6 do
@@ -29,7 +37,7 @@ local function house(x,z)
  if not (b==0 and a==4 and y<3) then
  put(x+a,y,z+b,(y==2 and (a==2 or a==6) and (b==0 or b==6)) and "glass" or "plaster")
  end end end
- put(x+a,4,z+b,"roof")
+ if a==4 then put(x+a,4,z+b,"gable") else put(x+a,4,z+b,"roof") end
  end end
 end
 local function build()
@@ -38,11 +46,17 @@ local function build()
  put(x,0,z,(x==0 and z%5<3) and "roadline" or math.abs(x)<=3 and "road" or math.abs(x)==4 and "walk" or "grass")
  end end
  house(7,-12); house(-15,5)
+ for x=7,15 do if x~=11 then put(x,1,-14,"fence") end end
+ for x=-15,-7 do if x~=-11 then put(x,1,3,"fence") end end
+ put(6,1,-3,"bench"); put(-6,1,14,"bench")
  local rng=PcgRandom(291)
- for i=1,65 do
+ for i=1,165 do
  local x,z=rng:next(-21,21),rng:next(-21,21)
  if math.abs(x)>6 and not (x>=7 and x<=15 and z>=-12 and z<=-6) and not (x>=-15 and x<=-7 and z>=5 and z<=11) then
- if M.get_node({x=x,y=1,z=z}).name=="air" then put(x,1,z,i%4==0 and "rock" or i%3==0 and "tree" or "bush") end
+ if M.get_node({x=x,y=1,z=z}).name=="air" then
+ if i%5==0 and M.get_node({x=x,y=2,z=z}).name=="air" then put(x,1,z,"trunk"); put(x,2,z,"tree")
+ else put(x,1,z,i%4==0 and "rock" or i%3==0 and "bush" or "tuft") end
+ end
  end end
  M.get_mod_storage():set_string("built","yes")
  for _,p in ipairs(M.get_connected_players()) do p:set_pos({x=0,y=2,z=0}); p:set_physics_override({gravity=1}) end
