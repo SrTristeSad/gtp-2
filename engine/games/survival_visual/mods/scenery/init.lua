@@ -73,6 +73,7 @@ local function build()
  for _,p in ipairs(M.get_connected_players()) do p:set_pos({x=0,y=2,z=0}); p:set_physics_override({gravity=1}) end
 end
 M.register_on_joinplayer(function(p)
+ p:set_properties({visual="mesh",mesh="scenery_survivor.obj",textures={"scenery_survivor.tga"},visual_size={x=1,y=1,z=1}})
  p:set_camera({mode="third"})
  p:set_fov(48,false,0)
  p:hud_set_flags({hotbar=false,healthbar=false,crosshair=false,wielditem=false,breathbar=false})
