@@ -46,7 +46,8 @@ jobs:
           if (!(Test-Path preview/bin/luanti.exe)) { throw "Installed client missing" }
           if ($exe) { Get-ChildItem $exe.DirectoryName -Filter *.dll | Copy-Item -Destination preview/bin -Force }
           Set-Content preview/minetest.conf "survival_visual_camera = true`nmg_name = singlenode`ndefault_game = survival_visual"
-          Set-Content preview/PLAY.bat '@echo off','cd /d "%~dp0"','bin\luanti.exe --config minetest.conf --gameid survival_visual --world worlds\visual-preview --go','pause'
+          New-Item -ItemType Directory -Force preview/worlds/visual-preview | Out-Null
+          Set-Content -Encoding ascii preview/PLAY.bat '@echo off','cd /d "%~dp0"','if not exist "worlds\visual-preview" mkdir "worlds\visual-preview"','if not exist "worlds\visual-preview" (','  echo Failed to create world directory. Extract the ZIP to a writable folder.','  pause','  exit /b 1',')','bin\luanti.exe --config minetest.conf --gameid survival_visual --world "%~dp0worlds\visual-preview" --go','pause'
       - uses: actions/upload-artifact@v4
         with:
           name: survival-visual-windows-x64
