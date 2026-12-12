@@ -73,6 +73,12 @@ local function build()
  for _,p in ipairs(M.get_connected_players()) do p:set_pos({x=0,y=2,z=0}); p:set_physics_override({gravity=1}) end
 end
 M.register_on_joinplayer(function(p)
+ p:set_camera({mode="third"})
+ p:set_fov(48,false,0)
+ p:hud_set_flags({hotbar=false,healthbar=false,crosshair=false,wielditem=false,breathbar=false})
+ p:override_day_night_ratio(0.85)
+ p:set_look_horizontal(math.rad(45))
+ p:set_look_vertical(math.rad(45))
  if M.get_mod_storage():get_string("built")~="yes" then
  p:set_physics_override({gravity=0})
  M.emerge_area({x=-24,y=-3,z=-24},{x=24,y=8,z=24},function(_,_,remaining) if remaining==0 and M.get_mod_storage():get_string("built")~="yes" then build() end end)
