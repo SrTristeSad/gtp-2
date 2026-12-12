@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: windows-2025
+    runs-on: windows-2025-vs2026
     env:
       VCPKG_DISABLE_METRICS: 1
     steps:
@@ -24,10 +24,15 @@ jobs:
           git -C vcpkg checkout $baseline
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           .\vcpkg\bootstrap-vcpkg.bat
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $manifest = Get-Content -Raw engine/vcpkg.json | ConvertFrom-Json
+          $manifest.dependencies = @($manifest.dependencies | Where-Object { $_ -ne 'openal-soft' })
+          $manifest | ConvertTo-Json -Depth 10 | Set-Content engine/vcpkg.json
+          Add-Content vcpkg/triplets/x64-windows.cmake 'set(VCPKG_BUILD_TYPE release)'
       - name: Configure
         shell: pwsh
         run: |
-          cmake -S engine -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:GITHUB_WORKSPACE/vcpkg/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows -DENABLE_POSTGRESQL=OFF -DENABLE_LUAJIT=ON -DREQUIRE_LUAJIT=ON -DRUN_IN_PLACE=ON -DENABLE_LTO=OFF -DBUILD_UNITTESTS=OFF
+          cmake -S engine -B build -G "Visual Studio 18 2026" -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:GITHUB_WORKSPACE/vcpkg/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows -DENABLE_SOUND=OFF -DENABLE_POSTGRESQL=OFF -DENABLE_LUAJIT=ON -DREQUIRE_LUAJIT=ON -DRUN_IN_PLACE=ON -DENABLE_LTO=OFF -DBUILD_UNITTESTS=OFF
       - name: Compile
         run: cmake --build build --config Release --parallel 2
       - name: Package
