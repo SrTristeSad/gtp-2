@@ -557,7 +557,15 @@ void Game::run()
 		processUserInput(dtime);
 		// Update camera before player movement to avoid camera lag of one frame
 		updateCameraDirection(&cam_view_target, dtime);
-		if (m_cache_cam_smoothing <= 0.0f) {
+		// The elevated camera is fixed in world space. Keep the movement axes
+		// aligned with its screen axes instead of the invisible mouse look.
+		if (camera->getCameraMode() == CAMERA_MODE_THIRD &&
+				g_settings->getBool("survival_visual_camera")) {
+			cam_view_target.camera_yaw = 45.0f;
+			cam_view_target.camera_pitch = 46.686f;
+			cam_view.camera_yaw = cam_view_target.camera_yaw;
+			cam_view.camera_pitch = cam_view_target.camera_pitch;
+		} else if (m_cache_cam_smoothing <= 0.0f) {
 			cam_view.camera_yaw = cam_view_target.camera_yaw;
 			cam_view.camera_pitch = cam_view_target.camera_pitch;
 		} else {
