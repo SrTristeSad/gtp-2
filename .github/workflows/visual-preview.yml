@@ -1,0 +1,49 @@
+name: Visual preview Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [visual-survival-prototype]
+    paths:
+      - 'engine/**'
+      - '.github/workflows/visual-preview.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    env:
+      VCPKG_DISABLE_METRICS: 1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure dependencies
+        shell: pwsh
+        run: |
+          $baseline = (Get-Content -Raw engine/vcpkg.json | ConvertFrom-Json).'builtin-baseline'
+          git clone --filter=blob:none --no-checkout https://github.com/microsoft/vcpkg.git vcpkg
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git -C vcpkg checkout $baseline
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\vcpkg\bootstrap-vcpkg.bat
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -S engine -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:GITHUB_WORKSPACE/vcpkg/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows -DENABLE_POSTGRESQL=OFF -DENABLE_LUAJIT=ON -DREQUIRE_LUAJIT=ON -DRUN_IN_PLACE=ON -DENABLE_LTO=OFF -DBUILD_UNITTESTS=OFF
+      - name: Compile
+        run: cmake --build build --config Release --parallel 2
+      - name: Package
+        shell: pwsh
+        run: |
+          cmake --install build --config Release --prefix "$env:GITHUB_WORKSPACE/preview"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force preview/games | Out-Null
+          Copy-Item engine/games/survival_visual preview/games/ -Recurse
+          $exe = Get-ChildItem engine,build -Recurse -Filter luanti.exe | Select-Object -First 1
+          if (!(Test-Path preview/bin/luanti.exe)) { throw "Installed client missing" }
+          if ($exe) { Get-ChildItem $exe.DirectoryName -Filter *.dll | Copy-Item -Destination preview/bin -Force }
+          Set-Content preview/minetest.conf "survival_visual_camera = true`nmg_name = singlenode`ndefault_game = survival_visual"
+          Set-Content preview/PLAY.bat '@echo off','cd /d "%~dp0"','bin\luanti.exe --config minetest.conf --gameid survival_visual --world worlds\visual-preview --go','pause'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: survival-visual-windows-x64
+          path: preview/
+          if-no-files-found: error
