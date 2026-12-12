@@ -16,7 +16,7 @@ node("glass","#80b2bd",{drawtype="glasslike",sunlight_propagates=true})
 local function model(name,color,box)
  node(name,color,{drawtype="mesh",mesh="scenery_"..name..".obj",collision_box={type="fixed",fixed=box},selection_box={type="fixed",fixed=box}})
 end
-model("tree","#527b43",{-0.22,-0.5,-0.22,0.22,1.8,0.22})
+node("tree","#527b43",{drawtype="mesh",mesh="scenery_tree.obj",walkable=false,selection_box={type="fixed",fixed={-0.66,-0.5,-0.66,0.66,1.17,0.66}}})
 model("rock","#90928b",{-0.43,-0.5,-0.43,0.43,0.15,0.43})
 model("roof","#934f43",{-0.5,-0.5,-0.5,0.5,0.1,0.5})
 model("bush","#64854a",{-0.4,-0.5,-0.4,0.4,0.1,0.4})
