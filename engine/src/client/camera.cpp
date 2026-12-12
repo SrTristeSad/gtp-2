@@ -410,8 +410,18 @@ void Camera::update(LocalPlayer* player, f32 frametime, f32 tool_reload_ratio)
 	v3f abs_cam_up = m_headnode->getAbsoluteTransformation()
 			.rotateAndScaleVect(rel_cam_up);
 
-	// Reposition the camera for third person view
-	if (m_camera_mode > CAMERA_MODE_FIRST)
+	// Opt-in elevated preview. Ordinary worlds retain the upstream camera.
+	if (m_camera_mode == CAMERA_MODE_THIRD &&
+			g_settings->getBool("survival_visual_camera")) {
+		const v3f focus = player_position + v3f(0, BS * 0.9f, 0);
+		const v3f offset(BS * 10.0f, BS * 15.0f, -BS * 10.0f);
+		m_camera_position = focus + offset;
+		m_camera_direction = -offset;
+		m_camera_direction.normalize();
+		abs_cam_up = v3f(0, 1, 0);
+	}
+	// Reposition the camera for ordinary third person view
+	else if (m_camera_mode > CAMERA_MODE_FIRST)
 	{
 		v3f my_cp = m_camera_position;
 
